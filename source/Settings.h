@@ -18,6 +18,8 @@
 #define SETTING_UAE_MODEL "uae_model"                // UaeModel + 1 (0 = not set)
 #define SETTING_UAE_VOLUME "uae_volume"              // percent + 1 (0 = not set)
 #define SETTING_UAE_DF0 "uae_df0"                    // disk image in DF0 at start-up
+#define SETTING_UAE_DF1 "uae_df1"                    // disk image in DF1 at start-up (also turns the drive on)
+#define SETTING_UAE_DF2 "uae_df2"                    // disk image in DF2 at start-up (also turns DF1 and DF2 on)
 #define SETTING_UAE_IS_PAL "uae_isPal"               // 1 PAL, 2 NTSC (0 = not set)
 
 class Settings : public Singleton<Settings>

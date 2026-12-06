@@ -119,6 +119,7 @@ protected:
 
     void StartEmulator();
     void UpdateAmigaMenus();
+    std::vector<std::string> FloppyOptions();   // drive types and disks for DF0..DF2, as option lines
 
     void CreateSettings();
     void CreateMenus();
@@ -143,13 +144,14 @@ protected:
 
     WindowMenuItem* m_uaeModelMenu;
     WindowMenuItem* m_uaeKickstartMenu;
-    WindowMenuItem* m_uaeDf0Menu;
+    static constexpr int c_uaeDrives = 3;           // DF0, DF1, DF2
+    WindowMenuItem* m_uaeDfMenu[c_uaeDrives];
     WindowMenuItem* m_uaeVolumeMenu;
     WindowMenuItem* m_uaeVideoStandardMenu;
 
     UaeModel m_uae_model = UaeModel::A500;
     std::string m_uae_kickstart;
-    std::string m_uae_df0;
+    std::string m_uae_df[c_uaeDrives];
     int m_uae_vol = 100;
     bool m_uae_pal = true;
 

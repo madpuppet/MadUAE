@@ -144,7 +144,8 @@ void InsertDiskCallback(void* userdata, const char* const* filelist, int filter)
     {
         RememberFileDir(*filelist);
         std::string path = *filelist;
-        RunOnMainThread([path]() { Application::Instance().Uae_InsertDisk(0, path); });
+        int drive = (int)(intptr_t)userdata;
+        RunOnMainThread([drive, path]() { Application::Instance().Uae_InsertDisk(drive, path); });
     }
 }
 
@@ -311,15 +312,18 @@ void Application::CreateMenus()
     m_uaeKickstartMenu->m_subMenus.push_back(new WindowMenuItem("Built-in AROS", []() { Application::Instance().Uae_SetKickstart("", true); }));
     amigaMenu->m_items.push_back(m_uaeKickstartMenu);
 
-    m_uaeDf0Menu = new WindowMenuItem("DF0");
-    auto insertDisk = []()
-        {
-            std::string cwd = GetLastFileDir();
-            SDL_ShowOpenFileDialog(InsertDiskCallback, nullptr, nullptr, s_diskFilters, SDL_arraysize(s_diskFilters), cwd.c_str(), false);
-        };
-    m_uaeDf0Menu->m_subMenus.push_back(new WindowMenuItem("Insert disk...", insertDisk));
-    m_uaeDf0Menu->m_subMenus.push_back(new WindowMenuItem("Eject", []() { Application::Instance().Uae_InsertDisk(0, ""); }));
-    amigaMenu->m_items.push_back(m_uaeDf0Menu);
+    for (int drive = 0; drive < c_uaeDrives; drive++)
+    {
+        m_uaeDfMenu[drive] = new WindowMenuItem(std::format("DF{}", drive));
+        auto insertDisk = [drive]()
+            {
+                std::string cwd = GetLastFileDir();
+                SDL_ShowOpenFileDialog(InsertDiskCallback, (void*)(intptr_t)drive, nullptr, s_diskFilters, SDL_arraysize(s_diskFilters), cwd.c_str(), false);
+            };
+        m_uaeDfMenu[drive]->m_subMenus.push_back(new WindowMenuItem("Insert disk...", insertDisk));
+        m_uaeDfMenu[drive]->m_subMenus.push_back(new WindowMenuItem("Eject", [drive]() { Application::Instance().Uae_InsertDisk(drive, ""); }));
+        amigaMenu->m_items.push_back(m_uaeDfMenu[drive]);
+    }
 
     m_uaeVideoStandardMenu = new WindowMenuItem("Video Standard");
     m_uaeVideoStandardMenu->m_subMenus.push_back(new WindowMenuItem("PAL", []() { Application::Instance().Uae_SetPAL(true); }));
@@ -833,7 +837,9 @@ void Application::StartEmulator()
     if (model > 0 && model <= (int)UaeModel::Count)
         m_uae_model = (UaeModel)(model - 1);
     m_uae_kickstart = settings.GetString(SETTING_UAE_KICKSTART);
-    m_uae_df0 = settings.GetString(SETTING_UAE_DF0);
+    m_uae_df[0] = settings.GetString(SETTING_UAE_DF0);
+    m_uae_df[1] = settings.GetString(SETTING_UAE_DF1);
+    m_uae_df[2] = settings.GetString(SETTING_UAE_DF2);
     int vol = settings.GetInt(SETTING_UAE_VOLUME);
     m_uae_vol = vol > 0 ? vol - 1 : 100;
     m_uae_pal = settings.GetInt(SETTING_UAE_IS_PAL) != 2;
@@ -848,8 +854,8 @@ void Application::StartEmulator()
     option(std::format("quickstart={},0", QuickstartName(m_uae_model)));     // first: it resets the other options
     option(KickstartOption(m_uae_kickstart));
     option(std::format("ntsc={}", m_uae_pal ? "false" : "true"));
-    if (!m_uae_df0.empty())
-        option(std::format("floppy0={}", m_uae_df0));
+    for (auto& line : FloppyOptions())
+        option(line);
     option("use_gui=no");
 
     std::string cmdline;
@@ -866,7 +872,8 @@ void Application::UpdateAmigaMenus()
 {
     m_uaeModelMenu->m_name = std::format("Model : {}", UaeModelName(m_uae_model));
     m_uaeKickstartMenu->m_name = std::format("Kickstart : {}", m_uae_kickstart.empty() ? std::string("AROS (built-in)") : std::filesystem::path(m_uae_kickstart).filename().string());
-    m_uaeDf0Menu->m_name = std::format("DF0 : {}", m_uae_df0.empty() ? std::string("empty") : std::filesystem::path(m_uae_df0).filename().string());
+    for (int drive = 0; drive < c_uaeDrives; drive++)
+        m_uaeDfMenu[drive]->m_name = std::format("DF{} : {}", drive, m_uae_df[drive].empty() ? std::string("empty") : std::filesystem::path(m_uae_df[drive]).filename().string());
     m_uaeVolumeMenu->m_name = std::format("Volume : {}%", m_uae_vol);
     m_uaeVideoStandardMenu->m_name = std::format("Video Standard : {}", m_uae_pal ? "PAL" : "NTSC");
     WindowManager::Instance().LayoutMenu();
@@ -889,8 +896,8 @@ void Application::Uae_SetModel(UaeModel model, bool reset)
     // quickstart picks its own ROM (none here, MadUAE doesn't scan ROMs): put the chosen one back
     bridge.SetOption(KickstartOption(m_uae_kickstart));
     bridge.SetOption(std::format("ntsc={}", m_uae_pal ? "false" : "true"));
-    if (!m_uae_df0.empty())
-        bridge.SetOption(std::format("floppy0={}", m_uae_df0));
+    for (auto& line : FloppyOptions())
+        bridge.SetOption(line);
     if (reset)
         bridge.Reset(true);
     Settings::Instance().SetInt(SETTING_UAE_MODEL, (int)model + 1);
@@ -909,16 +916,47 @@ void Application::Uae_SetKickstart(const std::string& path, bool reset)
     UpdateAmigaMenus();
 }
 
+// The models' quickstart configurations only fit DF0 (plus DF1 on some). DF1 / DF2 are turned on as 3.5" DD drives
+// when they hold a disk, and DF2 needs DF1 before it.
+std::vector<std::string> Application::FloppyOptions()
+{
+    std::vector<std::string> lines;
+    for (int drive = 1; drive < c_uaeDrives; drive++)
+    {
+        bool needed = false;
+        for (int d = drive; d < c_uaeDrives; d++)
+            needed |= !m_uae_df[d].empty();
+        if (needed)
+            lines.push_back(std::format("floppy{}type=0", drive));
+    }
+    for (int drive = 0; drive < c_uaeDrives; drive++)
+    {
+        if (!m_uae_df[drive].empty())
+            lines.push_back(std::format("floppy{}={}", drive, m_uae_df[drive]));
+    }
+    return lines;
+}
+
 void Application::Uae_InsertDisk(int drive, const std::string& path)
 {
-    UaeBridge::Instance().InsertDisk(drive, path);
-    if (drive == 0)
+    static const char* s_dfSettings[c_uaeDrives] = { SETTING_UAE_DF0, SETTING_UAE_DF1, SETTING_UAE_DF2 };
+    if (drive < 0 || drive >= c_uaeDrives)
+        return;
+
+    auto& bridge = UaeBridge::Instance();
+    if (!path.empty())
     {
-        m_uae_df0 = path;
-        Settings::Instance().SetString(SETTING_UAE_DF0, path);
-        Settings::Instance().Save();
-        UpdateAmigaMenus();
+        // make sure the drive (and the ones before it) exist. A drive that wasn't there at boot needs a reset
+        // before AmigaOS sees it.
+        for (int d = 1; d <= drive; d++)
+            bridge.SetOption(std::format("floppy{}type=0", d));
     }
+    bridge.InsertDisk(drive, path);
+
+    m_uae_df[drive] = path;
+    Settings::Instance().SetString(s_dfSettings[drive], path);
+    Settings::Instance().Save();
+    UpdateAmigaMenus();
 }
 
 void Application::Uae_SetPAL(bool enable)

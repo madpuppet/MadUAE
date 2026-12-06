@@ -149,7 +149,11 @@ std::string Settings::GetString(const char* name)
     auto item = Find(name);
     if (item && item->m_tokens.size() > 0)
     {
-        return item->m_tokens[0];
+        // Load() splits lines at spaces: join the tokens back so values with spaces (file paths) survive a restart
+        std::string val = item->m_tokens[0];
+        for (size_t i = 1; i < item->m_tokens.size(); i++)
+            val += ' ' + item->m_tokens[i];
+        return val;
     }
     return "";
 }
