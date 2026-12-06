@@ -1,0 +1,91 @@
+name: Build Latest Commit
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+env:
+  SOLUTION_FILE_PATH: MadUAE.sln
+  BUILD_CONFIGURATION: Release
+  BUILD_PLATFORM: x64
+  TOOLCHAIN_ZIP: MadUAE-toolchain-windows-x64.zip
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v3
+
+      # builds WinUAE\UAE.vcxproj (the emulator core) first, then MadUAE
+      - name: Build MadUAE
+        shell: pwsh
+        run: >
+          msbuild "${{ env.SOLUTION_FILE_PATH }}"
+          /m
+          /t:Rebuild
+          /p:Configuration=${{ env.BUILD_CONFIGURATION }}
+          /p:Platform=${{ env.BUILD_PLATFORM }}
+
+      - name: Package release directory
+        shell: pwsh
+        run: |
+          $zipName = "MadUAE-${{ github.ref_name }}-windows-x64.zip"
+
+          # only what a user needs: no debug build, logs or Kickstart ROMs
+          $stage = "package"
+          Copy-Item release $stage -Recurse
+          Remove-Item "$stage/MadUAE_Debug.exe", "$stage/*.txt", "$stage/data/Roms", "$stage/uae", "$stage/tools" `
+            -Recurse -Force -ErrorAction SilentlyContinue
+
+          Compress-Archive `
+            -Path "$stage/*" `
+            -DestinationPath $zipName `
+            -Force
+
+          "ZIP_NAME=$zipName" |
+            Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Package toolchain
+        shell: pwsh
+        run: ./tools/package_toolchain.ps1 -Output "${{ env.TOOLCHAIN_ZIP }}"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: MadUAE-windows-x64
+          path: ${{ env.ZIP_NAME }}
+          if-no-files-found: error
+
+      - name: Upload toolchain artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: MadUAE-toolchain-windows-x64
+          path: ${{ env.TOOLCHAIN_ZIP }}
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" `
+            "${{ env.ZIP_NAME }}" `
+            "${{ env.TOOLCHAIN_ZIP }}" `
+            --title "MadUAE ${{ github.ref_name }}" `
+            --generate-notes

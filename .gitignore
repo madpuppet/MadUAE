@@ -85,3 +85,6 @@ release/data/Roms/
 # the m68k toolchain: fetched by tools/setup_toolchain.ps1
 tools/m68k-amiga-elf/
 tools/m68k-amiga-elf.download/
+tools/m68k-amiga-elf.package/
+release/tools/
+MadUAE-toolchain-windows-x64.zip

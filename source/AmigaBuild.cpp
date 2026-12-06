@@ -123,10 +123,18 @@ fs::path AmigaBuild::DataDir()
 
 fs::path AmigaBuild::ToolchainDir()
 {
-    // MadUAE runs from release\, the toolchain lives in tools\ next to it
+    // a release: install.bat puts it in tools\ next to MadUAE.exe. A source checkout: MadUAE runs from release\ and
+    // tools\setup_toolchain.ps1 puts it in the checkout's tools\.
     const char* base = SDL_GetBasePath();
     fs::path exeDir = base ? fs::path(base) : fs::current_path();
-    return (exeDir / ".." / "tools" / "m68k-amiga-elf").lexically_normal();
+    fs::path installed = (exeDir / "tools" / "m68k-amiga-elf").lexically_normal();
+    std::error_code ec;
+    if (fs::exists(installed / "opt" / "bin" / "m68k-amiga-elf-gcc.exe", ec))
+        return installed;
+    fs::path checkout = (exeDir / ".." / "tools" / "m68k-amiga-elf").lexically_normal();
+    if (fs::exists(checkout / "opt" / "bin" / "m68k-amiga-elf-gcc.exe", ec))
+        return checkout;
+    return installed;
 }
 
 bool AmigaBuild::FindProject(const fs::path& file, AmigaProject& project, std::string& error)
@@ -298,7 +306,7 @@ bool AmigaBuild::DoBuild(const AmigaProject& project)
     std::error_code ec;
     if (!fs::exists(gcc, ec) || !fs::exists(vasm, ec) || !fs::exists(elf2hunk, ec))
     {
-        Log(LogGroup::Build, "The m68k toolchain isn't installed in {}. Run tools\\setup_toolchain.ps1 to fetch it.\n", tc.string());
+        Log(LogGroup::Build, "The m68k toolchain isn't installed in {}. Run install.bat next to MadUAE.exe (or tools\\setup_toolchain.ps1 in a source checkout).\n", tc.string());
         return false;
     }
 

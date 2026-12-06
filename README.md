@@ -8,6 +8,16 @@ keyboard / mouse / gamepad input and has a 68k debugger (pause, step, breakpoint
 It builds C, C++ and 68000 assembler projects into bootable ADFs and debugs them at source level (see "Writing Amiga
 programs").
 
+## Installing a release
+
+A GitHub release has two downloads:
+
+* `MadUAE-<version>-windows-x64.zip`: the app. Unzip it anywhere.
+* `MadUAE-toolchain-windows-x64.zip`: the compiler and assembler for Amiga projects (about 40 MB, 150 MB unpacked).
+  Put it in the folder you unzipped MadUAE into, or the folder above it, and run `install.bat` there. That unpacks it
+  to `tools\m68k-amiga-elf\` next to `MadUAE.exe`. Without the zip, `install.bat` downloads it from the latest
+  release.
+
 ## Building
 
 Requirements: Visual Studio 2026 (toolset v145) with the C++ desktop workload. SDL3, SDL3_ttf and SDL3_image headers and
@@ -23,6 +33,23 @@ The post-build step copies the exe to `release\MadUAE_Debug.exe` (`release\MadUA
 `release\`.
 
 The first core build takes several minutes (about 150 WinUAE source files, including the generated CPU emulators).
+
+### GitHub Actions
+
+* `.github/workflows/msbuild.yml` (each push to main, each pull request, each `v*` tag):
+  1. builds `MadUAE.sln` Release|x64
+  2. zips `release\` without the debug exe, logs and ROMs as `MadUAE-<ref>-windows-x64.zip`
+  3. packages the toolchain with `tools\package_toolchain.ps1`
+  4. uploads both zips as artifacts
+  
+  A `v*` tag also makes a GitHub release with both zips.
+* `.github/workflows/release-existing.yml` (run by hand with a new tag): turns the latest successful main build's
+  artifacts into a release, without building again.
+
+`tools\package_toolchain.ps1` fetches the toolchain with `setup_toolchain.ps1` if it isn't already there. It leaves out
+gdb, lto-dump and lto1, which MadUAE's build doesn't use, and adds a README with the source and licences. Then it writes
+`MadUAE-toolchain-windows-x64.zip`, which holds one folder, `m68k-amiga-elf\`. `release\install.bat` expects that exact
+name.
 
 ## Running
 
@@ -46,14 +73,16 @@ folders (Roms, Configurations, ...) go in `release\uae\`.
 ### The toolchain
 
 MadUAE builds with GCC 15.2 for `m68k-amiga-elf` and vasm, taken from Bartman/Abyss's
-[vscode-amiga-debug](https://github.com/BartmanAbyss/vscode-amiga-debug) (GPL-3.0). It isn't in the repository (about
-150 MB); fetch it once:
+[vscode-amiga-debug](https://github.com/BartmanAbyss/vscode-amiga-debug) (GPL-3.0). Releases ship it as a separate zip
+that `install.bat` installs (see "Installing a release"). It isn't in the repository (about 150 MB). In a source
+checkout, fetch it once:
 
 ```
 powershell -File tools\setup_toolchain.ps1
 ```
 
 That puts it in `tools\m68k-amiga-elf\` (ignored by git), with the AmigaOS NDK headers (`proto/`, `hardware/`, ...).
+MadUAE looks for the toolchain in `tools\m68k-amiga-elf\` next to its exe first, then in the checkout's `tools\`.
 There is no C library: the templates' `support/support.asm` provides the 32 bit multiply / divide helpers GCC calls and
 `memcpy` / `memmove` / `memset` / `memcmp`.
 
