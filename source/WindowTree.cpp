@@ -2,6 +2,7 @@
 #include "WindowTree.h"
 #include "Settings.h"
 #include <format>
+#include <SDL3_image/SDL_image.h>
 
 #include <dwmapi.h>
 #pragma comment(lib, "dwmapi.lib")
@@ -87,6 +88,13 @@ WindowTree::WindowTree(const Recti& area)
         exit(0);
     }
     SDL_SetWindowPosition(m_window, area.x, area.y);
+
+    // window / taskbar icon (the exe's own icon comes from MadUAE.rc)
+    if (SDL_Surface* icon = IMG_Load("data/maduae_logo.png"))
+    {
+        SDL_SetWindowIcon(m_window, icon);
+        SDL_DestroySurface(icon);
+    }
     m_windowID = SDL_GetWindowID(m_window);
 
     m_renderer = SDL_CreateRenderer(m_window, Settings::Instance().GetString(SETTING_RENDERER).c_str());

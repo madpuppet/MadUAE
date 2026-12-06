@@ -152,6 +152,12 @@
     <ClInclude Include="WinUAE\od-mad\maduae.h" />
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="source\MadUAE.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="release\data\maduae.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="WinUAE\UAE.vcxproj">
       <Project>{6F1E2C3A-4B5D-4E6F-9A0B-1C2D3E4F5A6B}</Project>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>

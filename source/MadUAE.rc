@@ -1,0 +1,3 @@
+// MadUAE resources: the application icon (Explorer, taskbar, Alt+Tab).
+// The first icon resource is the one Windows shows for the exe.
+1 ICON "..\\release\\data\\maduae.ico"

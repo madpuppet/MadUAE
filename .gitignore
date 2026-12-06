@@ -78,3 +78,6 @@ release/uae/
 !lib/**
 !release/*.dll
 !release/data/**
+
+# Kickstart ROMs are copyrighted: never commit them
+release/data/Roms/
