@@ -95,6 +95,9 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="source\AdfWriter.cpp" />
+    <ClCompile Include="source\AmigaBuild.cpp" />
+    <ClCompile Include="source\AmigaElf.cpp" />
     <ClCompile Include="source\Application.cpp" />
     <ClCompile Include="source\DisAssemblyWindow.cpp" />
     <ClCompile Include="source\EmuScreenWindow.cpp" />
@@ -122,6 +125,9 @@
     <ClCompile Include="source\WindowTree.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="source\AdfWriter.h" />
+    <ClInclude Include="source\AmigaBuild.h" />
+    <ClInclude Include="source\AmigaElf.h" />
     <ClInclude Include="source\Application.h" />
     <ClInclude Include="source\DisAssemblyWindow.h" />
     <ClInclude Include="source\EmuScreenWindow.h" />

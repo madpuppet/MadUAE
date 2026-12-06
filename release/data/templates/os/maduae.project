@@ -1,0 +1,15 @@
+# MadUAE project. Build (Ctrl+F5 to build and run) compiles every .c / .cpp / .s / .asm file in this folder and its
+# subfolders (except obj/ and out/), links them with support/link.ld and writes out/<name>.adf.
+
+# the program / disk name: out/<name>.exe, out/<name>.elf, out/<name>.adf
+name = hello
+
+# trackloader: support/bootblock.asm loads the program straight from the disk (demos and games)
+# dos: an AmigaOS disk that runs the program from s/startup-sequence (OS-friendly programs)
+disk = dos
+
+# compiler flags added to every C / C++ file (-m68000, -g and the rest are always set)
+cflags = -O2
+
+# assembler flags added to every vasm (.asm) file
+asmflags =

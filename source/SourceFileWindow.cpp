@@ -126,6 +126,16 @@ void SourceFileWindow::Paint(SDL_Renderer* renderer, const Recti& dirtyArea)
     tp.SetRenderDrawColor(renderer, ThemeColor::HighlightLine);
     SDL_RenderFillRect(renderer, &highlightRect);
 
+    // the line the emulator stopped on
+    int stoppedLine = UaeBridge::Instance().GetActiveLine();
+    if (isActiveVice && stoppedLine > 0 && UaeBridge::Instance().HasStopped())
+    {
+        SDL_FRect pcRect{ (float)xBase, (float)(yBase + (stoppedLine - 1) * LINE_HEIGHT), (float)m_clientArea.w, (float)LINE_HEIGHT };
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 255, 64, 64, 80);
+        SDL_RenderFillRect(renderer, &pcRect);
+    }
+
     // breakpoints
     for (int i = firstLine; i < lastLine; i++)
     {
@@ -214,8 +224,8 @@ void SourceFileWindow::Paint(SDL_Renderer* renderer, const Recti& dirtyArea)
                 }
 
                 u32 bytes = Min(line.m_addressLength, 3);
-                fr.RenderText(renderer, std::format("{:04x}", line.m_addressStart), tp.m_colors[(int)ThemeColor::TextOperator], lx, ly, FontType::Text);
-                lx += 50;
+                fr.RenderText(renderer, std::format("{:06x}", line.m_addressStart), tp.m_colors[(int)ThemeColor::TextOperator], lx, ly, FontType::Text);
+                lx += 74;
                 int cyclesX = lx + 3 * 24 + 4;     // after room for 3 bytes, so the counts line up
                 for (u32 b = 0; b < bytes; b++)
                 {
@@ -537,76 +547,24 @@ bool SourceFileWindow::HandleEvent(SDL_Event* e)
                     break;
 
 
-                case SDLK_F10:
-                {
-                    if (UaeBridge::Instance().HasStopped())
-                    {
-                        // find next line addr
-                        // put temp breakpoint on it
-                        auto dis = SourceFileManager::Instance().GetDisassembly(m_sourceFile);
-                        if (dis)
-                        {
-                            // find the current stopped line
-                            int addr = viceState.m_cpu.pc;
-                            for (int l = 0; l < m_sourceFile->m_lines.size(); l++)
-                            {
-                                auto ln = m_sourceFile->m_lines[l];
-                                if (ln->m_assembledLine >= 0 && ln->m_assembledLine < dis->m_lines.size())
-                                {
-                                    auto& disln = dis->m_lines[ln->m_assembledLine];
-                                    int addrStart = disln.m_addressStart;
-                                    int addrEnd = addrStart + disln.m_addressLength;
-                                    if (addr >= addrStart && addr < addrEnd)
-                                    {
-                                        u32 offsetAddress = disln.m_addressStart - dis->m_info->m_memoryAddress;
-                                        if (offsetAddress > dis->m_info->m_memoryLength)
-                                            return true;
+                case SDLK_F10:      // step over: to the next source line, running any calls it makes
+                    UaeBridge::Instance().StepLine(true);
+                    return true;
 
-                                        // is this a JSR / BSR? then skip to next line, otherwise just singlestep since branches won't be next line.
-                                        // ir is the opcode word at the PC the CPU is stopped on.
-                                        u16 opcode = viceState.m_cpu.ir;
-                                        if ((opcode & 0xffc0) == 0x4e80 || (opcode & 0xff00) == 0x6100)
-                                        {
-                                            for (int ll = l + 1; ll < m_sourceFile->m_lines.size(); ll++)
-                                            {
-                                                auto stopln = m_sourceFile->m_lines[ll];
-                                                if (stopln->m_assembledLine >= 0 && stopln->m_assembledLine < dis->m_lines.size())
-                                                {
-                                                    int breakAddr = dis->m_lines[stopln->m_assembledLine].m_addressStart;
-                                                    if (breakAddr != 0)
-                                                    {
-                                                        UaeBridge::Instance().SetBreakpoint(m_sourceFile->m_fileID, ln->m_uniqueID, breakAddr, true);
-                                                        UaeBridge::Instance().Continue();
-                                                        return true;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        else
-                                        {
-                                            UaeBridge::Instance().SingleStep();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                return true;
-
-                case SDLK_F11:
+                case SDLK_F11:      // step into a call. Shift: 64 instructions, Ctrl: one instruction
                     if (e->key.mod & SDL_KMOD_SHIFT)
                         UaeBridge::Instance().MultiStep();
-                    else
+                    else if (e->key.mod & SDL_KMOD_CTRL)
                         UaeBridge::Instance().SingleStep();
+                    else
+                        UaeBridge::Instance().StepLine(false);
                     return true;
 
                 case SDLK_F5:
                     {
                         if (e->key.mod & SDL_KMOD_CTRL)
                         {
-                            // build and run. TODO: Mad64U runs an existing .prg / .d64 straight away; MadUAE has no Amiga
-                            // assembler integration yet, see SourceFileManager::Compile
+                            // build the project and boot its disk
                             SourceFileManager::Instance().Compile(m_sourceFile, true);
                             UaeBridge::Instance().SetActiveFileID(m_sourceFile->m_fileID);
                         }
@@ -1274,16 +1232,20 @@ void SourceFileWindow::ToggleBreakpoint(int line)
         auto ln = m_sourceFile->m_lines[line];
         if (ln->m_breakpointID == 0)
         {
+            // no address yet (the program isn't loaded, or this line has no code): pending (-1), set when it loads
+            ln->m_breakpointID = -1;
             auto dis = SourceFileManager::Instance().GetDisassembly(m_sourceFile);
             if (dis && ln->m_assembledLine >= 0 && ln->m_assembledLine < dis->m_lines.size())
             {
                 auto& disline = dis->m_lines[ln->m_assembledLine];
-                ln->m_breakpointID = UaeBridge::Instance().SetBreakpoint(m_sourceFile->m_fileID, ln->m_uniqueID, disline.m_addressStart, false);
+                if (disline.m_addressLength)
+                    ln->m_breakpointID = UaeBridge::Instance().SetBreakpoint(m_sourceFile->m_fileID, ln->m_uniqueID, disline.m_addressStart, false);
             }
         }
         else
         {
-            UaeBridge::Instance().ClearBreakpoint(ln->m_breakpointID);
+            if (ln->m_breakpointID > 0)
+                UaeBridge::Instance().ClearBreakpoint(ln->m_breakpointID);
             ln->m_breakpointID = 0;
         }
     }
@@ -1515,7 +1477,17 @@ void SourceFileWindow::MessageChild(WindowLayout *layout, struct WindowMessageSt
         {
             if (m_sourceFile == msg.m_sourceFile)
             {
-                MakeAddressVisible(viceState.m_cpu.pc);
+                int line = UaeBridge::Instance().GetActiveLine();
+                if (line > 0 && line <= (int)m_sourceFile->m_lines.size())
+                {
+                    MakeRowVisible(line - 1);
+                    m_cursor.y = line - 1;
+                    m_cursor.x = 0;
+                }
+                else
+                {
+                    MakeAddressVisible(viceState.m_cpu.pc);
+                }
                 m_breakpointFlash = 1.0f;
             }
         }

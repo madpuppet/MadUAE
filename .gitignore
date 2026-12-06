@@ -81,3 +81,7 @@ release/uae/
 
 # Kickstart ROMs are copyrighted: never commit them
 release/data/Roms/
+
+# the m68k toolchain: fetched by tools/setup_toolchain.ps1
+tools/m68k-amiga-elf/
+tools/m68k-amiga-elf.download/

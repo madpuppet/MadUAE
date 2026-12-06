@@ -16,6 +16,7 @@
 #include "DisAssemblyWindow.h"
 #include "UaeBridge.h"
 #include "FunctionsWindow.h"
+#include "AmigaBuild.h"
 #include <filesystem>
 
 u32 CustomEvent_Timer = 0;
@@ -138,6 +139,30 @@ void LoadFileCallback(void* userdata, const char* const* filelist, int filter)
     }
 }
 
+// File > New Amiga Project: userdata is the template name (data/templates/<name>)
+void NewProjectCallback(void* userdata, const char* const* filelist, int filter)
+{
+    if (filelist && *filelist)
+    {
+        std::string dir = *filelist;
+        std::string templateName = (const char*)userdata;
+        RunOnMainThread([dir, templateName]()
+            {
+                std::string error;
+                LogManager::Instance().Clear(LogGroup::Build);
+                if (!AmigaBuild::CreateProject(dir, templateName, error))
+                {
+                    Log(LogGroup::Build, "New project failed: {}\n", error);
+                    return;
+                }
+                Log(LogGroup::Build, "Created a {} project in {}. Ctrl+F5 builds and runs it.\n", templateName, dir);
+                Settings::Instance().SetString(SETTING_LAST_DIR, dir);
+                Settings::Instance().Save();
+                SourceFileManager::Instance().RequestLoadFiles({ (std::filesystem::path(dir) / "main.c").string() });
+            });
+    }
+}
+
 void InsertDiskCallback(void* userdata, const char* const* filelist, int filter)
 {
     if (filelist && *filelist)
@@ -255,6 +280,15 @@ void Application::CreateMenus()
     fileMenu->m_items.push_back(new WindowMenuItem(versionStr, []() {}));
     fileMenu->m_items.push_back(new WindowMenuItem("- - - - - - - - - -", []() {}));
     fileMenu->m_items.push_back(new WindowMenuItem("New", newFile));
+    auto newProjectMenu = new WindowMenuItem("New Amiga Project");
+    auto newProject = [](const char* templateName)
+        {
+            std::string cwd = GetLastFileDir();
+            SDL_ShowOpenFolderDialog(NewProjectCallback, (void*)templateName, nullptr, cwd.c_str(), false);
+        };
+    newProjectMenu->m_subMenus.push_back(new WindowMenuItem("Demo / game (trackloader disk)...", [newProject]() { newProject("demo"); }));
+    newProjectMenu->m_subMenus.push_back(new WindowMenuItem("AmigaOS program (DOS disk)...", [newProject]() { newProject("os"); }));
+    fileMenu->m_items.push_back(newProjectMenu);
     fileMenu->m_items.push_back(new WindowMenuItem("Load", loadFile));
     fileMenu->m_items.push_back(new WindowMenuItem("Save", saveFile));
     fileMenu->m_items.push_back(new WindowMenuItem("SaveAs", saveAsFile));
@@ -437,6 +471,12 @@ void Application::CreateMenus()
         };
 
     buildMenu->m_items.push_back(new WindowMenuItem("Build", buildCB));
+    buildMenu->m_items.push_back(new WindowMenuItem("Build and Run", []()
+        {
+            auto& sfm = SourceFileManager::Instance();
+            if (auto file = sfm.GetActiveSourceFile())
+                sfm.Compile(file, true);
+        }));
     wm.AddWindowMenu(buildMenu);
     wm.LayoutMenu();
 }
@@ -719,6 +759,7 @@ int Application::Run()
     IconRenderer::Startup();
     WindowManager::Startup();
     SourceFileManager::Startup();
+    AmigaBuild::Startup();
     SourceFileManager::Instance().RestoreFilesFromSettings();
 
     auto& wm = WindowManager::Instance();
@@ -774,6 +815,7 @@ int Application::Run()
     WindowManager::Instance().SaveWindowLayout();
     Settings::Instance().Save();
 
+    AmigaBuild::Shutdown();
     SourceFileManager::Shutdown();
     WindowManager::Shutdown();
     IconRenderer::Shutdown();

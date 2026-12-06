@@ -55,6 +55,23 @@ struct UaeWatch
     std::vector<UaeDisasmLine> m_disasm;
 };
 
+// a program built from MadUAE's templates reported where it was loaded (support/crt0_*.asm writes MADUAE_NOTIFY_MAGIC and
+// the address of its "MDBG" block to $DFF1FE). Captured on the emulator thread while it holds the program at that point.
+struct UaeProgramInfo
+{
+    u32 m_infoAddr = 0;
+    std::vector<u32> m_sections;        // runtime address of each section marker (__mdbg_text, __mdbg_data, ...)
+    std::vector<u8> m_textBytes;        // the first bytes at the text marker, to check the program is the one we built
+};
+
+// a run of code from one source line: the emulator's source line stepping looks the PC up in these
+struct UaeLineRange
+{
+    u32 m_start = 0;
+    u32 m_end = 0;              // exclusive
+    int m_key = 0;              // the file and line, never 0
+};
+
 struct UaeBreakpoint
 {
     int m_id = 0;
@@ -100,6 +117,12 @@ public:
     void ClearBreakpoint(int breakpointID);
     void SetActiveFileID(int fileID) { m_activeFileID = fileID; }
     int GetActiveFileID() { return m_activeFileID; }
+    int GetActiveLine() { return m_activeLine; }        // the source line (1 based) the emulator stopped on, 0 = none
+
+    // source line stepping. The map is the running program's line table (sorted by start). StepLine runs until the CPU
+    // reaches another source line of the program; 'over' runs the calls the line makes, rather than stopping in them.
+    void SetLineMap(std::vector<UaeLineRange> map);
+    void StepLine(bool over);
 
     UaeState GetState();
 
@@ -128,16 +151,23 @@ public:
     void OnVsync();
     int OnDebugHook(u32 pc);
     void ResumeFromEmu(int steps);      // run on, stopping again after 'steps' instructions (0 = run free)
+    void OnNotify(u32 infoAddr);
 
 protected:
     void UpdateDebugHook();
+    bool WantDebugHook() const;
+    int LineKeyAt(u32 pc) const;
+    bool LineStepDone(u32 pc);
     void Stop(u32 pc, const UaeBreakpoint* bp);
+    void HoldForProgramInfo(u32 pc);    // stop quietly while the UI binds the program's debug info and breakpoints
+    void WaitWhileStopped();
     void CaptureState();
     void CaptureWatches();
 
     std::atomic<bool> m_running{ false };
     std::atomic<bool> m_stopped{ false };
     int m_activeFileID = 0;
+    int m_activeLine = 0;
     int m_nextBreakpointID = 1;
     int m_nextWatchID = 1;
 
@@ -159,7 +189,14 @@ protected:
     std::vector<UaeBreakpoint> m_breakpoints;
     bool m_pauseRequested = false;
     int m_stepsLeft = 0;        // instructions to run before stopping again, 0 = run free
+    std::vector<UaeLineRange> m_lineMap;
+    int m_lineStep = 0;         // 1 = stepping into, 2 = stepping over, 0 = not line stepping
+    int m_lineStepKey = 0;      // the line the step started on
+    u32 m_lineStepSP = 0;       // a7 when it started
+    u16 m_lineStepS = 0;        // and the supervisor bit
     bool m_hookArmed = false;
+    bool m_notifyPending = false;
+    u32 m_notifyAddr = 0;
     u64 m_frameCount = 0;
 
     // gamepads -> Amiga joystick port (port 1)

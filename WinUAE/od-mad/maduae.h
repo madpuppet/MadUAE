@@ -35,6 +35,13 @@ int maduae_host_debug_hook(uint32_t pc);
 // WinUAE's log output (UTF-8), one call per write_log.
 void maduae_host_log(const char* text);
 
+// A program reported its debug info block (MadUAE's program startup code does this once its sections are loaded and
+// relocated). The CPU writes the word sequence MADUAE_NOTIFY_MAGIC, address high word, address low word to the custom NO-OP
+// register $DFF1FE; addr is the Amiga address of the block (see MadUAE's templates, support/crt0_*.asm). Called from inside
+// the CPU's write, so the host should only record it and act at the next instruction boundary (the debug hook).
+void maduae_host_notify(uint32_t addr);
+#define MADUAE_NOTIFY_MAGIC 0x4d41      // 'MA'
+
 //----------------------------------------------------------------------------------------------------------------------------------
 // Implemented by the core
 //----------------------------------------------------------------------------------------------------------------------------------

@@ -3,9 +3,10 @@
 An editor/debugger IDE for Amiga development, built from the Mad64U app shell (C++20, SDL3) with the
 [WinUAE](https://github.com/tonioni/WinUAE) emulation core embedded in place of VICE.
 
-Status: early scaffold. The app builds, boots the Amiga (built-in AROS ROM or your own Kickstart), shows the display,
-plays sound, takes keyboard / mouse / gamepad input and has a basic 68k debugger (pause, step, breakpoints, registers,
-disassembly, memory view). There is no Amiga assembler integration yet.
+Status: early. The app boots the Amiga (built-in AROS ROM or your own Kickstart), shows the display, plays sound, takes
+keyboard / mouse / gamepad input and has a 68k debugger (pause, step, breakpoints, registers, disassembly, memory view).
+It builds C, C++ and 68000 assembler projects into bootable ADFs and debugs them at source level (see "Writing Amiga
+programs").
 
 ## Building
 
@@ -27,7 +28,7 @@ The first core build takes several minutes (about 150 WinUAE source files, inclu
 
 * **Amiga > Kickstart**: pick a Kickstart ROM file, or use the built-in AROS replacement ROM (the default). Kickstart
   ROMs are copyrighted and not included: use your own dump or Amiga Forever.
-* **Amiga > DF0**: insert / eject an ADF (also ADZ, DMS, IPF, SCP...).
+* **Amiga > DF0 / DF1 / DF2**: insert / eject an ADF (also ADZ, DMS, IPF, SCP...).
 * **Amiga > Model**: A500, A500+, A600, A1200, A4000 (WinUAE quickstart configurations). Changing it hard resets.
 * **Amiga > Video Standard / Volume / Reset / Hard Reset**.
 * **Windows > Emulator Screen**: the Amiga display. Keys go to the Amiga while it has focus (keys map by position: Home
@@ -40,6 +41,76 @@ The first core build takes several minutes (about 150 WinUAE source files, inclu
 Settings live in `%APPDATA%\Madpuppet\MadUAE\`. The core's log goes to `release\uae_log.txt`, and WinUAE's own data
 folders (Roms, Configurations, ...) go in `release\uae\`.
 
+## Writing Amiga programs
+
+### The toolchain
+
+MadUAE builds with GCC 15.2 for `m68k-amiga-elf` and vasm, taken from Bartman/Abyss's
+[vscode-amiga-debug](https://github.com/BartmanAbyss/vscode-amiga-debug) (GPL-3.0). It isn't in the repository (about
+150 MB); fetch it once:
+
+```
+powershell -File tools\setup_toolchain.ps1
+```
+
+That puts it in `tools\m68k-amiga-elf\` (ignored by git), with the AmigaOS NDK headers (`proto/`, `hardware/`, ...).
+There is no C library: the templates' `support/support.asm` provides the 32 bit multiply / divide helpers GCC calls and
+`memcpy` / `memmove` / `memset` / `memcmp`.
+
+### Projects
+
+**File > New Amiga Project** copies a template from `release\data\templates\` into an empty folder you pick:
+
+* **Demo / game (trackloader disk)**: takes the hardware over (`support/system.c`: `TakeSystem`, `FreeSystem`,
+  `WaitVbl`, `MouseLeft`) and shows copper bars. Disk: `support/bootblock.asm` loads the program straight from the
+  disk.
+* **AmigaOS program (DOS disk)**: prints through dos.library. Disk: an OFS disk whose `s/startup-sequence` runs it.
+
+A project is a folder with a `maduae.project` file (`name`, `disk = trackloader | dos`, `cflags`, `asmflags`). **Build** /
+**Build and Run** (Build menu, or Ctrl+F5 in a source window) work from any file in the project folder or below it:
+
+1. every `.c`, `.cpp`, `.s`, `.asm` file below the folder (not `obj/`, `out/` or dot folders) compiles to
+   `obj/*.o`. A file is recompiled when it's older than its source, any header or `maduae.project`.
+   GCC: `-m68000 -g -gdwarf-4 -ffreestanding -nostdlib -ffunction-sections -fdata-sections` (C++ also without
+   exceptions, RTTI and thread-safe statics). vasm: `-m68000 -Felf -dwarf=3 -x`.
+2. `support/link.ld` links them at address 0 with the relocations kept (`out/<name>.elf`, `out/<name>.map`). Section
+   `.maduae_entry` (crt0) comes first. Data marked `CHIP` (`__attribute__((section(".MEMF_CHIP")))`) gets its own chip
+   RAM hunk.
+3. `elf2hunk` makes the Amiga executable `out/<name>.exe`: every hunk is relocatable, so the program runs wherever
+   AmigaOS or the bootblock finds memory.
+4. The ADF writer (`source/AdfWriter.cpp`) makes `out/<name>.adf`:
+   * trackloader: the assembled bootblock (`'MADL'` header at byte 16: program offset and size), then the
+     executable from byte 1024. The bootblock reads it with trackdisk.device into chip RAM, allocates and relocates
+     the hunks itself, like LoadSeg, and jumps to the first hunk. If loading fails, the screen turns red.
+   * dos: an OFS disk with the standard bootblock, the executable in the root and `s/startup-sequence`.
+5. Build and Run inserts the ADF in DF0 and hard resets.
+
+### Debugging
+
+`support/crt0.asm` starts every program. Before `main` it reports where the program's sections were loaded: it writes
+`$4D41` ('MA') and then a 32 bit address to the custom chip's NO-OP register `$DFF1FE` (harmless on a real Amiga). The
+address points at a block: `'MDBG'`, version.w 1, count.w, then the runtime address of one marker per section
+(`__mdbg_text`, `__mdbg_data`, `__mdbg_chip`, `__mdbg_bss`). Patch `p03` passes those writes to MadUAE. The emulator
+holds the program there while the UI:
+
+* works out each section's load offset from the ELF symbols
+* checks the code in memory matches the last build
+* turns the DWARF line table (`source/AmigaElf.cpp`, versions 2 to 5) into the source windows' address map
+* binds pending breakpoints
+
+Then the program runs on. The Build Output window logs `<name> loaded: .text $...`.
+
+In a source window:
+
+* F9: toggle a breakpoint. A line with no address yet stays pending until the program loads.
+* F5: continue.
+* F10: step over: run to the next source line, calls included.
+* F11: step into. Shift+F11 runs 64 instructions, Ctrl+F11 one instruction.
+
+Steps run on the emulator thread against the line map: interrupts and ROM code run through. When the program stops,
+its line is highlighted, and the file is opened and brought to the front if need be. With `-O2` lines are interleaved,
+so a step can go back to an earlier line. Use `cflags = -Og` for straight-line stepping.
+
 ## Layout
 
 ```
@@ -51,7 +122,12 @@ WinUAE/                       upstream WinUAE source, with a few patches (see be
   od-mad/                     MadUAE's host layer for the core (replaces od-win32's GUI / D3D / DirectInput host)
 include/, lib/x64/            SDL3
 release/                      run directory: data/, SDL3 DLLs, built exe
-tools/                        build script, project generator, patch scripts
+  data/templates/             New Amiga Project templates (demo, os)
+source/AmigaBuild.h/.cpp      project file, build pipeline (compile, link, elf2hunk, ADF)
+source/AmigaElf.h/.cpp        ELF reader: sections, symbols, relocations, DWARF line table
+source/AdfWriter.h/.cpp       trackloader and OFS disk images
+tools/                        build script, project generator, patch scripts, setup_toolchain.ps1
+  m68k-amiga-elf/             the cross toolchain (fetched, not in git)
 ```
 
 ### The WinUAE core
@@ -87,6 +163,8 @@ commit above):
   marked `// MadUAE`).
 * `p02_debug_hook.py`: `debug.cpp` `debug()` calls `maduae_debug_hook()` first, so MadUAE's debugger gets the per
   instruction debugger entry instead of WinUAE's console debugger.
+* `p03_noop_notify.py`: `custom.cpp` passes CPU writes to `$DFF1FE` to `maduae_custom_noop_write` (the program load
+  report, see "Debugging").
 
 ## Debugger design
 
@@ -100,19 +178,15 @@ emulator thread into snapshots (`UaeBridge::GetState`, `AddWatch`/`GetWatch`) th
 
 Carried over from Mad64U but not ported:
 
-* **Build and run from the editor.** `SourceFileManager::Compile` is a stub. Mad64U drives KickAssembler and cc65;
-  MadUAE needs an Amiga toolchain choice (vasm + vlink, vbcc or m68k-amigaos-gcc), its debug info turned into the
-  `DisassemblyInfo` used for source-level stepping and breakpoints in `SourceFileWindow`, and a way to start the result
-  (a host directory mounted as an Amiga drive, or a generated bootable ADF). Running an `.adf` from `out/` already
-  works.
+* **Source debugging**: no variable / watch view yet (needs DWARF `.debug_info`, not just the line table), no call
+  stack, no step out. The source window's address column (Style > show bytes) shows each line's first address only.
 * **C64-specific windows dropped**: VIC-II raster view, SID view, sprite / bitmap / screen map views, drive IO, input
   screen, PRG/SID importer, Ultimate 64 network deploy. Amiga equivalents (copper list, custom registers, Paula, blitter,
   floppy activity) would fit the same pattern.
 * Memory View: no memory write breakpoints (Mad64U toggles one on click). WinUAE's debugger has memwatch points that
   could be wired through UaeBridge.
 * Emulator screen: no beam position marker while stopped.
-* Source window: no 68k cycle counts next to the code bytes; F10 step over checks for JSR/BSR using the prefetched
-  opcode.
+* Source window: no 68k cycle counts next to the code bytes.
 
 Core features stubbed in `od-mad/mad_stubs.cpp`:
 
@@ -120,12 +194,12 @@ Core features stubbed in `od-mad/mad_stubs.cpp`:
   serial / parallel / printer / sampler host side, networking (bsdsocket, ethernet), screenshots and video capture,
   graphics filters, drive sounds, archives inside zfile (zip/lha via plugins).
 
-Not verified yet: booting a real Kickstart and an ADF (no ROM or disk images were available while setting this up:
-the built-in AROS ROM boots to its "waiting for bootable media" screen), keyboard / mouse / gamepad input inside a
-running Amiga program, and the Model menu's runtime switch between machines.
+Verified with Kickstart 1.3 on the A500 model: both templates build, boot and run. On the demo, breakpoints, step
+over and step into work, into `support/system.c` and back. Not verified yet: the templates on other models and
+Kickstarts, C++ and assembler-only projects, and the Model menu's runtime switch between machines.
 
 ## What you need to supply
 
 * Kickstart ROM images (not redistributable). Without one, the built-in AROS ROM is used.
 * ADF disk images to test with.
-* A decision on the Amiga assembler / compiler for the editor's Build command.
+* The toolchain: `tools\setup_toolchain.ps1` downloads it.

@@ -7,6 +7,7 @@
 #include <mutex>
 #include <map>
 #include <filesystem>
+#include <memory>
 
 struct DisassemblyLine
 {
@@ -31,6 +32,9 @@ struct DisassemblyInfo
 };
 
 DisassemblyInfo* LoadDisassembly(const std::filesystem::path& path);
+
+class ElfProgram;
+struct UaeProgramInfo;
 
 
 class SourceFileManager : public Singleton<SourceFileManager>
@@ -84,10 +88,27 @@ public:
     // gets the disassembly matching this file, if it is active
     DisassemblyFile* GetDisassembly(class SourceFile* file);
 
+    // the program the last build made (its ELF debug info). Its addresses become real when the program runs and reports
+    // where it was loaded (OnProgramLoaded, called while the emulator holds the program at that point).
+    void SetProgram(std::shared_ptr<ElfProgram> program);
+    void OnProgramLoaded(const UaeProgramInfo& info);
+
+    // the source file and line (1 based) of a runtime address of the running program, opening the file if it isn't
+    // open. nullptr if the address has no source line.
+    SourceFile* FindSourceLine(u32 addr, int& line);
+
+    // set every source line breakpoint again at its current address; lines with no address yet stay pending (id -1)
+    void RebindBreakpoints();
+
 protected:
     bool StartLoadingDisassembly(const std::filesystem::path dbg);
     void FinishLoadingDisassembly(const std::filesystem::path dbg);
     void AddDisassembly(DisassemblyInfo* info);
+    void ClearDisassemblies();
+    DisassemblyInfo* MakeDisassembly(const ElfProgram& program);
+
+    std::shared_ptr<ElfProgram> m_program;
+    bool m_programBound = false;        // its addresses are known (it ran and reported where it was loaded)
 
     std::mutex m_lock;
     std::vector<std::string> m_filesToLoad;

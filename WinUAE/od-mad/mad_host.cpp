@@ -496,6 +496,29 @@ void maduae_set_volume(int percent)
 //----------------------------------------------------------------------------------------------------------------------------------
 extern int debugging;
 
+// custom.cpp (patch p03): every CPU write to $DFF1FE. Collects MADUAE_NOTIFY_MAGIC, high word, low word.
+void maduae_custom_noop_write(uae_u16 value)
+{
+    static int s_notifyState = 0;
+    static uae_u32 s_notifyAddr = 0;
+    switch (s_notifyState)
+    {
+    case 0:
+        if (value == MADUAE_NOTIFY_MAGIC)
+            s_notifyState = 1;
+        break;
+    case 1:
+        s_notifyAddr = (uae_u32)value << 16;
+        s_notifyState = 2;
+        break;
+    default:
+        s_notifyAddr |= value;
+        s_notifyState = 0;
+        maduae_host_notify(s_notifyAddr);
+        break;
+    }
+}
+
 void maduae_set_debug_hook(int enable)
 {
     s_debugHookArmed = enable != 0;

@@ -1,9 +1,12 @@
 #include "common.h"
 #include "UaeBridge.h"
 #include "WindowManager.h"
+#include "WindowLayout.h"
+#include "WindowTree.h"
 #include "SourceFileManager.h"
 #include "LogManager.h"
 #include <thread>
+#include <algorithm>
 
 //==================================================================================================================================
 // core -> host callbacks (emulator thread)
@@ -21,6 +24,11 @@ extern "C" void maduae_host_vsync(void)
 extern "C" int maduae_host_debug_hook(uint32_t pc)
 {
     return UaeBridge::Instance().OnDebugHook(pc);
+}
+
+extern "C" void maduae_host_notify(uint32_t addr)
+{
+    UaeBridge::Instance().OnNotify(addr);
 }
 
 // WinUAE logs a lot (every config line, every chipset mode change), so it goes to its own file rather than the Debug
@@ -182,9 +190,14 @@ void UaeBridge::SetVolume(int percent)
 //==================================================================================================================================
 
 // the debug hook costs speed, so it is only armed while something needs it
+bool UaeBridge::WantDebugHook() const
+{
+    return !m_breakpoints.empty() || m_pauseRequested || m_stepsLeft > 0 || m_lineStep != 0 || m_notifyPending;
+}
+
 void UaeBridge::UpdateDebugHook()
 {
-    bool want = !m_breakpoints.empty() || m_pauseRequested || m_stepsLeft > 0;
+    bool want = WantDebugHook();
     if (want || m_hookArmed)
         maduae_set_debug_hook(want ? 1 : 0);
     m_hookArmed = want;
@@ -217,6 +230,56 @@ void UaeBridge::MultiStep()
     SendToEmu([this]() { ResumeFromEmu(64); });
 }
 
+void UaeBridge::SetLineMap(std::vector<UaeLineRange> map)
+{
+    SendToEmu([this, map = std::move(map)]() mutable { m_lineMap = std::move(map); });
+}
+
+void UaeBridge::StepLine(bool over)
+{
+    SendToEmu([this, over]()
+        {
+            if (!m_stopped)
+                return;
+            maduae_cpu_state cpu;
+            maduae_get_cpu_state(&cpu);
+            int key = LineKeyAt(cpu.pc);
+            ResumeFromEmu(key ? 0 : 1);         // not on a source line (in ROM, say): one instruction
+            if (key)
+            {
+                m_lineStepKey = key;
+                m_lineStepSP = cpu.a[7];
+                m_lineStepS = cpu.sr & 0x2000;
+                m_lineStep = over ? 2 : 1;
+                UpdateDebugHook();
+            }
+        });
+}
+
+int UaeBridge::LineKeyAt(u32 pc) const
+{
+    auto it = std::upper_bound(m_lineMap.begin(), m_lineMap.end(), pc, [](u32 a, const UaeLineRange& r) { return a < r.m_start; });
+    if (it == m_lineMap.begin())
+        return 0;
+    --it;
+    return pc < it->m_end ? it->m_key : 0;
+}
+
+// is the line step over at pc (the next instruction to run)?
+bool UaeBridge::LineStepDone(u32 pc)
+{
+    maduae_cpu_state cpu;
+    maduae_get_cpu_state(&cpu);
+    if ((cpu.sr & 0x2000) != m_lineStepS)
+        return false;               // an interrupt or a trap is running: wait until it returns
+    int key = LineKeyAt(pc);
+    if (key == 0)
+        return false;               // in code with no source (ROM, the OS): run on until the program comes back
+    if (m_lineStep == 2 && cpu.a[7] < m_lineStepSP)
+        return false;               // inside a call the line made
+    return key != m_lineStepKey;
+}
+
 int UaeBridge::SetBreakpoint(int fileID, int lineID, u32 addr, bool oneShot)
 {
     UaeBreakpoint bp;
@@ -245,29 +308,38 @@ void UaeBridge::ClearBreakpoint(int breakpointID)
 // called before every instruction while the hook is armed
 int UaeBridge::OnDebugHook(u32 pc)
 {
-    if (m_stepsLeft > 0)
+    if (m_notifyPending)
     {
-        if (--m_stepsLeft == 0)
-            Stop(pc, nullptr);
+        m_notifyPending = false;
+        HoldForProgramInfo(pc);
     }
-    else if (m_pauseRequested)
+
+    // breakpoints stop a step too (one inside a function a step over runs)
+    UaeBreakpoint hit;
+    bool hitBreakpoint = false;
+    for (auto& bp : m_breakpoints)
     {
-        Stop(pc, nullptr);
-    }
-    else
-    {
-        for (auto& bp : m_breakpoints)
+        if (bp.m_addr == pc)
         {
-            if (bp.m_addr == pc)
-            {
-                UaeBreakpoint hit = bp;
-                Stop(pc, &hit);
-                break;
-            }
+            hit = bp;
+            hitBreakpoint = true;
+            break;
         }
     }
 
-    bool want = !m_breakpoints.empty() || m_pauseRequested || m_stepsLeft > 0;
+    bool stop = hitBreakpoint || m_pauseRequested;
+    if (m_lineStep)
+        stop = stop || LineStepDone(pc);
+    else if (m_stepsLeft > 0)
+        stop = --m_stepsLeft == 0 || stop;
+    if (stop)
+    {
+        m_stepsLeft = 0;
+        m_lineStep = 0;
+        Stop(pc, hitBreakpoint ? &hit : nullptr);
+    }
+
+    bool want = WantDebugHook();
     m_hookArmed = want;
     return want ? 1 : 0;
 }
@@ -286,17 +358,86 @@ void UaeBridge::Stop(u32 pc, const UaeBreakpoint* bp)
     CaptureWatches();
 
     int fileID = bp ? bp->m_fileID : 0;
-    SendToUI([this, fileID]()
+    SendToUI([this, fileID, pc]()
         {
-            int id = fileID ? fileID : GetActiveFileID();
+            // the source line the program stopped on (opening its file if need be), else the breakpoint's file
+            auto& sfm = SourceFileManager::Instance();
+            int line = 0;
+            SourceFile* file = sfm.FindSourceLine(pc, line);
+            if (!file)
+                file = sfm.FindFileByID(fileID ? fileID : GetActiveFileID());
+            if (file)
+            {
+                m_activeFileID = file->m_fileID;
+
+                // bring its tab to the front
+                WindowTree* tree = nullptr;
+                WindowLayout* layout = nullptr;
+                WindowBase* window = nullptr;
+                if (WindowManager::Instance().FindWindowByFile(file, tree, layout, window) && layout && window)
+                {
+                    layout->ActivateWindow(window);
+                    if (tree)
+                        tree->m_dirty = true;
+                }
+            }
+            m_activeLine = line;
+
             WindowMessageStruct msg;
             msg.m_type = WindowMessage::Window_BreakpointHit;
             msg.m_flags = WMF_EarlyOut | WMF_Window | WMF_TabActive;
-            msg.m_sourceFile = SourceFileManager::Instance().FindFileByID(id);
+            msg.m_sourceFile = file;
             if (msg.m_sourceFile)
                 WindowManager::Instance().Message(msg);
         });
 
+    WaitWhileStopped();
+}
+
+// called from inside the CPU's write to $DFF1FE: only note it, the debug hook acts before the next instruction
+void UaeBridge::OnNotify(u32 infoAddr)
+{
+    m_notifyAddr = infoAddr;
+    m_notifyPending = true;
+    UpdateDebugHook();
+}
+
+void UaeBridge::HoldForProgramInfo(u32 pc)
+{
+    // the block: 'MDBG', version.w, count.w, count x section marker address (see support/crt0_*.asm)
+    u8 head[8];
+    maduae_read_memory(m_notifyAddr, head, sizeof head);
+    u32 magic = ((u32)head[0] << 24) | ((u32)head[1] << 16) | ((u32)head[2] << 8) | head[3];
+    int version = (head[4] << 8) | head[5];
+    int count = (head[6] << 8) | head[7];
+    if (magic != 0x4d444247 || version != 1 || count < 1 || count > 16)
+    {
+        Log(LogGroup::Build, "Ignored a program notify at ${:08x}: no MDBG block there\n", m_notifyAddr);
+        return;
+    }
+
+    UaeProgramInfo info;
+    info.m_infoAddr = m_notifyAddr;
+    std::vector<u8> table(count * 4);
+    maduae_read_memory(m_notifyAddr + 8, table.data(), (u32)table.size());
+    for (int i = 0; i < count; i++)
+        info.m_sections.push_back(((u32)table[i * 4] << 24) | ((u32)table[i * 4 + 1] << 16) | ((u32)table[i * 4 + 2] << 8) | table[i * 4 + 3]);
+    info.m_textBytes.resize(256);
+    maduae_read_memory(info.m_sections[0], info.m_textBytes.data(), (u32)info.m_textBytes.size());
+
+    // stop without telling the windows (it isn't a breakpoint): the UI binds the debug info, sets the breakpoints at their
+    // runtime addresses and continues, so a breakpoint on the program's first line still hits
+    m_pauseRequested = false;
+    m_stopped = true;
+    maduae_pause_sound(1);
+    CaptureState();
+    SendToUI([info]() { SourceFileManager::Instance().OnProgramLoaded(info); });
+    WaitWhileStopped();
+    (void)pc;
+}
+
+void UaeBridge::WaitWhileStopped()
+{
     while (m_stopped)
     {
         SDL_Delay(1);
@@ -319,6 +460,7 @@ void UaeBridge::Stop(u32 pc, const UaeBreakpoint* bp)
 void UaeBridge::ResumeFromEmu(int steps)
 {
     m_stepsLeft = steps;
+    m_lineStep = 0;
     m_pauseRequested = false;
     m_stopped = false;
     UpdateDebugHook();

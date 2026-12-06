@@ -13,6 +13,10 @@
 #include <format>
 #include "UaeBridge.h"
 #include "Settings.h"
+#include "AmigaBuild.h"
+#include "AmigaElf.h"
+#include <algorithm>
+#include <map>
 
 const char* s_keywords_asm[] = { "tax", "eor", "dec", "pla", "rts", "rti", "bcc", "bcs", "txa", "clc", "sec", "sbc", "cld",
             "cpx", "cpy", "cmp", "bne", "beq", "bmi", "bpl", "ldx", "ldy", "stx", "sty", "jsr", "jmp", "nop",
@@ -925,25 +929,23 @@ bool SourceFileManager::CloseFile(SourceFile* file)
 //----------------------------------------------------------------------------------------------------------------------------------
 // Build / run
 //
-// TODO: Amiga toolchain. Mad64U assembles .asm with KickAssembler (kickass.jar, which also writes the .dbg file used for
-// source level debugging) and builds .c with cc65, then autostarts the .prg in VICE. MadUAE needs:
-//  - an assembler / compiler choice (vasm + vlink, or vbcc / m68k-amigaos-gcc for C) and the matching debug info
-//    (vasm -dwarf / vlink map file) turned into DisassemblyInfo for SourceFileWindow
-//  - a way to start the result: write the executable into a host directory mounted as an Amiga drive (filesystem=)
-//    and run it from a startup-sequence, or build a bootable ADF and insert it in DF0
+// Amiga programs are built by AmigaBuild (m68k-amiga-elf GCC, vasm, elf2hunk) into an ADF in the project's out/ folder.
+// Running one puts the disk in DF0 and hard resets the Amiga. The build's ELF debug info is kept here (SetProgram); when
+// the program starts, its startup code reports where its sections were loaded and OnProgramLoaded maps the debug info to
+// those addresses, so source lines get their runtime addresses and breakpoints are set before the program runs on.
 //----------------------------------------------------------------------------------------------------------------------------------
 void SourceFileManager::Run(const std::filesystem::path& outputFile)
 {
     std::string ext = outputFile.extension().string();
     if (StrEqualNoCase(ext, ".adf") || StrEqualNoCase(ext, ".adz") || StrEqualNoCase(ext, ".dms") || StrEqualNoCase(ext, ".ipf"))
     {
-        // a disk image: put it in DF0 and reboot
+        // a disk image: put it in DF0 and boot it from a clean machine
         Application::Instance().Uae_InsertDisk(0, outputFile.string());
-        UaeBridge::Instance().Reset(false);
+        UaeBridge::Instance().Reset(true);
     }
     else
     {
-        Log(LogGroup::Build, "Don't know how to run {} yet (TODO: Amiga executables)\n", outputFile.string());
+        Log(LogGroup::Build, "Don't know how to run {}: build the project to an ADF (Ctrl+F5)\n", outputFile.string());
     }
 }
 
@@ -955,21 +957,177 @@ void SourceFileManager::Deploy(const std::filesystem::path& outputFile)
 
 void SourceFileManager::Run(class SourceFile* file)
 {
-    std::filesystem::path path = file->m_path;
-    std::filesystem::path adf = (path.parent_path() / "out" / path.stem()).replace_extension(".adf");
-    if (std::filesystem::exists(adf))
-        Run(adf);
+    AmigaProject project;
+    std::string error;
+    if (!AmigaBuild::FindProject(file->m_path, project, error))
+    {
+        Log(LogGroup::Build, "{}\n", error);
+        return;
+    }
+    if (std::filesystem::exists(project.Adf()))
+        Run(project.Adf());
     else
-        Log(LogGroup::Build, "Nothing to run: {} not found\n", adf.string());
+        Log(LogGroup::Build, "Nothing to run: {} not found (build it first)\n", project.Adf().string());
 }
 
 void SourceFileManager::Compile(SourceFile* file, bool run)
 {
     SaveAll();
-    LogManager::Instance().Clear(LogGroup::Build);
-    Log(LogGroup::Build, "Building {}: no Amiga assembler / compiler is set up yet (TODO, see SourceFileManager.cpp)\n", file->m_path);
-    if (run)
-        Run(file);
+    AmigaBuild::Instance().Build(file->m_path, run);
+}
+
+void SourceFileManager::SetProgram(std::shared_ptr<ElfProgram> program)
+{
+    m_program = program;
+    m_programBound = false;
+    UaeBridge::Instance().SetLineMap({});
+
+    // the addresses of the previous program are meaningless now: breakpoints wait until the new one reports in
+    ClearDisassemblies();
+    RebindBreakpoints();
+}
+
+void SourceFileManager::OnProgramLoaded(const UaeProgramInfo& info)
+{
+    // the order of the markers in crt0.asm's MDBG block
+    static const char* s_markers[] = { "__mdbg_text", "__mdbg_data", "__mdbg_chip", "__mdbg_bss" };
+
+    auto program = m_program;
+    const ElfSymbol* text = program ? program->FindSymbol(s_markers[0]) : nullptr;
+    if (!program || !text)
+    {
+        Log(LogGroup::Build, "A MadUAE program started (debug block at ${:06x}), but there's no build of it in this session: no source debugging\n", info.m_infoAddr);
+        UaeBridge::Instance().Continue();
+        return;
+    }
+
+    program->m_sectionDelta.assign(program->m_sections.size(), 0);
+    std::string where;
+    for (size_t i = 0; i < info.m_sections.size() && i < SDL_arraysize(s_markers); i++)
+    {
+        const ElfSymbol* sym = program->FindSymbol(s_markers[i]);
+        if (!sym || sym->m_section <= 0 || sym->m_section >= (int)program->m_sections.size())
+            continue;
+        program->m_sectionDelta[sym->m_section] = (i64)info.m_sections[i] - (i64)sym->m_value;
+        where += std::format(" {} ${:06x}", program->m_sections[sym->m_section].m_name, info.m_sections[i]);
+    }
+
+    if (!program->MatchesMemory(text->m_value, info.m_textBytes))
+    {
+        Log(LogGroup::Build, "The program that started doesn't match the last build ({}): no source debugging\n", program->m_path.filename().string());
+        UaeBridge::Instance().Continue();
+        return;
+    }
+
+    ClearDisassemblies();
+    if (auto di = MakeDisassembly(*program))
+    {
+        m_lockDisassembly.lock();
+        m_activeDisassemblies.push_back(di);
+        m_lockDisassembly.unlock();
+    }
+    RebindBreakpoints();
+    m_programBound = true;
+
+    // the line table as address ranges, for the emulator's source line stepping
+    std::vector<UaeLineRange> map;
+    auto& rows = program->m_lines;
+    for (size_t i = 0; i + 1 < rows.size(); i++)
+    {
+        auto& row = rows[i];
+        auto& next = rows[i + 1];
+        if (row.m_endSequence || row.m_file < 0 || row.m_line <= 0 || next.m_addr <= row.m_addr)
+            continue;
+        u32 start = program->ToRuntime(row.m_addr);
+        map.push_back({ start, start + (next.m_addr - row.m_addr), ((row.m_file + 1) << 20) | row.m_line });
+    }
+    std::sort(map.begin(), map.end(), [](const UaeLineRange& a, const UaeLineRange& b) { return a.m_start < b.m_start; });
+    UaeBridge::Instance().SetLineMap(std::move(map));
+
+    Log(LogGroup::Build, "{} loaded:{}\n", program->m_path.stem().string(), where);
+
+    // the emulator waited at the program's start for this: breakpoints are queued before it runs on
+    UaeBridge::Instance().Continue();
+}
+
+DisassemblyInfo* SourceFileManager::MakeDisassembly(const ElfProgram& program)
+{
+    const ElfSection* text = program.FindSection(".text");
+    if (!text)
+        return nullptr;
+
+    auto di = new DisassemblyInfo;
+    di->m_dbgPath = program.m_path;
+    di->m_memoryAddress = program.ToRuntime(text->m_addr);
+    di->m_memoryLength = text->m_size;
+    di->m_memory = new u8[text->m_size ? text->m_size : 1];
+    if (text->m_type != 8)     // SHT_NOBITS
+        memcpy(di->m_memory, program.m_data.data() + text->m_offset, text->m_size);
+
+    // each source line gets the first address range of a statement on it (the lowest address if it has several)
+    std::map<int, DisassemblyFile*> files;
+    auto& rows = program.m_lines;
+    for (size_t i = 0; i + 1 < rows.size(); i++)
+    {
+        auto& row = rows[i];
+        auto& next = rows[i + 1];
+        if (row.m_endSequence || row.m_file < 0 || row.m_line <= 0 || next.m_addr <= row.m_addr)
+            continue;
+
+        DisassemblyFile*& file = files[row.m_file];
+        if (!file)
+        {
+            file = new DisassemblyFile;
+            file->m_info = di;
+            file->m_path = program.m_files[row.m_file];
+            di->m_files.push_back(file);
+        }
+        if ((int)file->m_lines.size() <= row.m_line)
+            file->m_lines.resize(row.m_line + 1);
+
+        auto& dl = file->m_lines[row.m_line];
+        u32 start = program.ToRuntime(row.m_addr);
+        u32 length = next.m_addr - row.m_addr;
+        bool better = dl.m_addressLength == 0 || (row.m_isStmt && start < dl.m_addressStart);
+        if (better)
+        {
+            dl.m_addressStart = start;
+            dl.m_addressLength = length;
+        }
+    }
+    return di;
+}
+
+void SourceFileManager::ClearDisassemblies()
+{
+    m_lockDisassembly.lock();
+    for (auto di : m_activeDisassemblies)
+        delete di;
+    m_activeDisassemblies.clear();
+    m_lockDisassembly.unlock();
+}
+
+void SourceFileManager::RebindBreakpoints()
+{
+    auto& bridge = UaeBridge::Instance();
+    for (auto file : m_sourceFiles)
+    {
+        auto dis = GetDisassembly(file);
+        for (auto line : file->m_lines)
+        {
+            if (line->m_breakpointID == 0)
+                continue;
+            if (line->m_breakpointID > 0)
+                bridge.ClearBreakpoint(line->m_breakpointID);
+            line->m_breakpointID = -1;
+            if (dis && line->m_assembledLine >= 0 && line->m_assembledLine < (int)dis->m_lines.size())
+            {
+                auto& dl = dis->m_lines[line->m_assembledLine];
+                if (dl.m_addressLength)
+                    line->m_breakpointID = bridge.SetBreakpoint(file->m_fileID, line->m_uniqueID, dl.m_addressStart, false);
+            }
+        }
+    }
 }
 
 void SourceFileManager::RestoreFilesFromSettings()
@@ -1019,13 +1177,64 @@ void SourceFileManager::UpdateDisassemblies()
     m_lockDisassembly.unlock();
 }
 
+// debug info names files the way the compiler saw them: compare paths ignoring case and slash direction
+static bool SamePath(const std::filesystem::path& a, const std::string& b)
+{
+    std::string x = a.lexically_normal().make_preferred().string();
+    std::string y = std::filesystem::path(b).lexically_normal().make_preferred().string();
+    return StrEqualNoCase(x, y);
+}
+
+SourceFile* SourceFileManager::FindSourceLine(u32 addr, int& line)
+{
+    line = 0;
+    auto program = m_program;
+    if (!program || !m_programBound)
+        return nullptr;
+
+    auto& rows = program->m_lines;
+    for (size_t i = 0; i + 1 < rows.size(); i++)
+    {
+        auto& row = rows[i];
+        auto& next = rows[i + 1];
+        if (row.m_endSequence || row.m_file < 0 || row.m_file >= (int)program->m_files.size() || row.m_line <= 0 || next.m_addr <= row.m_addr)
+            continue;
+        u32 start = program->ToRuntime(row.m_addr);
+        if (addr < start || addr >= start + (next.m_addr - row.m_addr))
+            continue;
+
+        const std::string& path = program->m_files[row.m_file];
+        auto find = [&]() -> SourceFile*
+            {
+                for (auto file : m_sourceFiles)
+                    if (SamePath(file->m_path, path))
+                        return file;
+                return nullptr;
+            };
+        SourceFile* file = find();
+        if (!file)
+        {
+            std::error_code ec;
+            if (!std::filesystem::exists(path, ec))
+                return nullptr;
+            RequestLoadFiles({ std::filesystem::path(path).lexically_normal().make_preferred().string() });
+            LoadRequestedFiles(true);
+            file = find();
+        }
+        if (file)
+            line = row.m_line;
+        return file;
+    }
+    return nullptr;
+}
+
 DisassemblyFile *SourceFileManager::GetDisassembly(SourceFile* file)
 {
     for (auto active : m_activeDisassemblies)
     {
         for (auto di : active->m_files)
         {
-            if (di->m_path == file->m_path)
+            if (SamePath(di->m_path, file->m_path))
                 return di;
         }
     }

@@ -7722,6 +7722,12 @@ static int REGPARAM2 custom_wput_1(uaecptr addr, uae_u32 value, int noget)
 	uaecptr oaddr = addr;
 	addr &= 0x1FE;
 	value &= 0xffff;
+#ifdef MADUAE
+	if (addr == 0x1FE && !copper_access) {
+		extern void maduae_custom_noop_write(uae_u16);
+		maduae_custom_noop_write((uae_u16)value);
+	}
+#endif
 	custom_storage[addr >> 1].value = (uae_u16)value;
 	custom_storage[addr >> 1].pc = copper_access ? cop_state.ip | 1 : M68K_GETPC;
 #ifdef ACTION_REPLAY
