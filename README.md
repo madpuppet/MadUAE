@@ -20,7 +20,8 @@ A GitHub release has two downloads:
 
 ## Building
 
-Requirements: Visual Studio 2026 (toolset v145) with the C++ desktop workload. SDL3, SDL3_ttf and SDL3_image headers and
+Requirements: Visual Studio 2026 (toolset v145) or Visual Studio 2022 (the projects switch to v143 there), with the C++
+desktop workload. SDL3, SDL3_ttf and SDL3_image headers and
 libraries are in `include/` and `lib/x64/` (copied from Mad64U).
 
 * In Visual Studio: open `MadUAE.sln`, choose `Debug | x64`, build. The solution builds `WinUAE\UAE.vcxproj` (the core as
