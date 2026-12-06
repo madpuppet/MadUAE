@@ -178,7 +178,7 @@ void KickstartCallback(void* userdata, const char* const* filelist, int filter)
 {
     if (filelist && *filelist)
     {
-        RememberFileDir(*filelist);
+        // not remembered as the last folder: the ROM dialog always opens in data\Roms
         std::string path = *filelist;
         RunOnMainThread([path]() { Application::Instance().Uae_SetKickstart(path, true); });
     }
@@ -339,8 +339,13 @@ void Application::CreateMenus()
     m_uaeKickstartMenu = new WindowMenuItem("Kickstart");
     auto chooseKickstart = []()
         {
-            std::string cwd = GetLastFileDir();
-            SDL_ShowOpenFileDialog(KickstartCallback, nullptr, nullptr, s_kickstartFilters, SDL_arraysize(s_kickstartFilters), cwd.c_str(), false);
+            // always data\Roms next to MadUAE.exe (release\data\Roms in a checkout): the place to keep Kickstart ROMs
+            std::filesystem::path roms = AmigaBuild::DataDir() / "Roms";
+            std::error_code ec;
+            std::filesystem::create_directories(roms, ec);
+            // the trailing separator makes Windows' dialog open the folder rather than select it as a file name
+            std::string dir = roms.lexically_normal().make_preferred().string() + "\\";
+            SDL_ShowOpenFileDialog(KickstartCallback, nullptr, nullptr, s_kickstartFilters, SDL_arraysize(s_kickstartFilters), dir.c_str(), false);
         };
     m_uaeKickstartMenu->m_subMenus.push_back(new WindowMenuItem("Choose ROM file...", chooseKickstart));
     m_uaeKickstartMenu->m_subMenus.push_back(new WindowMenuItem("Built-in AROS", []() { Application::Instance().Uae_SetKickstart("", true); }));

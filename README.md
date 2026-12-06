@@ -54,8 +54,9 @@ name.
 
 ## Running
 
-* **Amiga > Kickstart**: pick a Kickstart ROM file, or use the built-in AROS replacement ROM (the default). Kickstart
-  ROMs are copyrighted and not included: use your own dump or Amiga Forever.
+* **Amiga > Kickstart**: pick a Kickstart ROM file, or use the built-in AROS replacement ROM (the default; it boots few
+  games). The file dialog always opens in `data\Roms` next to MadUAE.exe (`release\data\Roms` in a checkout, ignored by
+  git), so keep your ROMs there. Kickstart ROMs are copyrighted and not included: use your own dump or Amiga Forever.
 * **Amiga > DF0 / DF1 / DF2**: insert / eject an ADF (also ADZ, DMS, IPF, SCP...).
 * **Amiga > Model**: A500, A500+, A600, A1200, A4000 (WinUAE quickstart configurations). Changing it hard resets.
 * **Amiga > Video Standard / Volume / Reset / Hard Reset**.
