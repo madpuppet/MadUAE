@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{8C2B4E61-3D7A-4F0E-B5C9-2A6D8E1F4B37}</ProjectGuid>
+    <RootNamespace>MadUAE</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IncludePath>include;source;$(VC_IncludePath);$(WindowsSDK_IncludePath)</IncludePath>
+    <LibraryPath>lib\x64;Intermediate\UAE\$(Platform)\$(Configuration);$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64)</LibraryPath>
+    <OutDir>Intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>Intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>$(ProjectName)_Debug</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <IncludePath>include;source;$(VC_IncludePath);$(WindowsSDK_IncludePath)</IncludePath>
+    <LibraryPath>lib\x64;Intermediate\UAE\$(Platform)\$(Configuration);$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64)</LibraryPath>
+    <OutDir>Intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>Intermediate\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <UseStandardPreprocessor>true</UseStandardPreprocessor>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>UAE.lib;SDL3.lib;SDL3_ttf.lib;SDL3_image.lib;winmm.lib;ws2_32.lib;shlwapi.lib;setupapi.lib;version.lib;comctl32.lib;comdlg32.lib;ole32.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <PostBuildEvent>
+      <Command>copy "$(TargetPath)" "$(ProjectDir)release\MadUAE_Debug.exe"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <UseStandardPreprocessor>true</UseStandardPreprocessor>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>UAE.lib;SDL3.lib;SDL3_ttf.lib;SDL3_image.lib;winmm.lib;ws2_32.lib;shlwapi.lib;setupapi.lib;version.lib;comctl32.lib;comdlg32.lib;ole32.lib;$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <PostBuildEvent>
+      <Command>copy "$(TargetPath)" "$(ProjectDir)release\MadUAE.exe"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="source\Application.cpp" />
+    <ClCompile Include="source\DisAssemblyWindow.cpp" />
+    <ClCompile Include="source\EmuScreenWindow.cpp" />
+    <ClCompile Include="source\FontRenderer.cpp" />
+    <ClCompile Include="source\FunctionsWindow.cpp" />
+    <ClCompile Include="source\IconRenderer.cpp" />
+    <ClCompile Include="source\JSON.cpp" />
+    <ClCompile Include="source\LogManager.cpp" />
+    <ClCompile Include="source\MadUAE.cpp" />
+    <ClCompile Include="source\MemViewWindow.cpp" />
+    <ClCompile Include="source\OutputWindow.cpp" />
+    <ClCompile Include="source\ProjectListWindow.cpp" />
+    <ClCompile Include="source\SearchWindow.cpp" />
+    <ClCompile Include="source\Settings.cpp" />
+    <ClCompile Include="source\SourceFile.cpp" />
+    <ClCompile Include="source\SourceFileCmdBuffer.cpp" />
+    <ClCompile Include="source\SourceFileManager.cpp" />
+    <ClCompile Include="source\SourceFileWindow.cpp" />
+    <ClCompile Include="source\UaeBridge.cpp" />
+    <ClCompile Include="source\UndoBufferWindow.cpp" />
+    <ClCompile Include="source\WindowBase.cpp" />
+    <ClCompile Include="source\WindowLayout.cpp" />
+    <ClCompile Include="source\WindowManager.cpp" />
+    <ClCompile Include="source\WindowMenuList.cpp" />
+    <ClCompile Include="source\WindowTree.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="source\Application.h" />
+    <ClInclude Include="source\DisAssemblyWindow.h" />
+    <ClInclude Include="source\EmuScreenWindow.h" />
+    <ClInclude Include="source\FontRenderer.h" />
+    <ClInclude Include="source\FunctionsWindow.h" />
+    <ClInclude Include="source\IconRenderer.h" />
+    <ClInclude Include="source\JSON.h" />
+    <ClInclude Include="source\LogManager.h" />
+    <ClInclude Include="source\MemViewWindow.h" />
+    <ClInclude Include="source\OutputWIndow.h" />
+    <ClInclude Include="source\ProjectListWindow.h" />
+    <ClInclude Include="source\SearchWindow.h" />
+    <ClInclude Include="source\Settings.h" />
+    <ClInclude Include="source\Singleton.h" />
+    <ClInclude Include="source\SourceFile.h" />
+    <ClInclude Include="source\SourceFileCmdBuffer.h" />
+    <ClInclude Include="source\SourceFileManager.h" />
+    <ClInclude Include="source\SourceFileWindow.h" />
+    <ClInclude Include="source\UaeBridge.h" />
+    <ClInclude Include="source\UndoBufferWindow.h" />
+    <ClInclude Include="source\WindowBase.h" />
+    <ClInclude Include="source\WindowLayout.h" />
+    <ClInclude Include="source\WindowManager.h" />
+    <ClInclude Include="source\WindowMenuList.h" />
+    <ClInclude Include="source\WindowQueries.h" />
+    <ClInclude Include="source\WindowTree.h" />
+    <ClInclude Include="source\common.h" />
+    <ClInclude Include="WinUAE\od-mad\maduae.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="WinUAE\UAE.vcxproj">
+      <Project>{6F1E2C3A-4B5D-4E6F-9A0B-1C2D3E4F5A6B}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

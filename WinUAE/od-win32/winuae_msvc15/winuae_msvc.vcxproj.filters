@@ -1,0 +1,2289 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="win32">
+      <UniqueIdentifier>{86cfeeb5-a9b0-4c06-bd94-69c258884a66}</UniqueIdentifier>
+      <Extensions>cpp;c;cxx;rc;def;r;odl;idl;hpj;bat</Extensions>
+    </Filter>
+    <Filter Include="common">
+      <UniqueIdentifier>{c0e78831-47fa-48a0-a34e-8c3c4410c34b}</UniqueIdentifier>
+      <Extensions>cpp;c;cxx;rc;def;r;odl;idl;hpj;bat</Extensions>
+    </Filter>
+    <Filter Include="jit">
+      <UniqueIdentifier>{e76a708a-933c-4af4-bad2-0820d79b6a78}</UniqueIdentifier>
+      <Extensions>cpp;c;cxx;rc;def;r;odl;idl;hpj;bat</Extensions>
+    </Filter>
+    <Filter Include="shared">
+      <UniqueIdentifier>{0c4574df-1b56-4dbf-9c5d-ae72a561a007}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="prowizard">
+      <UniqueIdentifier>{dab2f6c7-d741-4002-b0c9-566a1536642a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers">
+      <UniqueIdentifier>{a88602d5-1980-49b2-a87a-79afa3ca7346}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers\dms">
+      <UniqueIdentifier>{6b855260-58da-4be4-b914-621ca2e33ca5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers\lha">
+      <UniqueIdentifier>{1af2c9da-63ab-4226-8b97-5544a0a34433}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers\lzx">
+      <UniqueIdentifier>{99d2fcb7-e014-45fe-a543-4a9b9242a35b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers\wrp">
+      <UniqueIdentifier>{d2f2439b-d15d-47d5-bb26-1a9436aef770}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers\xfd">
+      <UniqueIdentifier>{d69b4a6c-84db-480b-8b80-60a2a3646f6e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers\zip">
+      <UniqueIdentifier>{93fcf20a-8921-43e8-b4b9-e5fceb81332d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers\chd">
+      <UniqueIdentifier>{dd8bf794-572a-4d08-9cae-b280eb493e54}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="slirp">
+      <UniqueIdentifier>{7abef0b5-1d8e-4f43-baa6-ff61760bc330}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="qemu">
+      <UniqueIdentifier>{fc42f311-daf2-48de-a851-8ad3a4aad22e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="unpackers\mp2">
+      <UniqueIdentifier>{61d78a16-0513-4885-b23d-534829071ac0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ppc">
+      <UniqueIdentifier>{a238ed36-3d5f-4fd0-afd7-a34029119da7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="mame">
+      <UniqueIdentifier>{961c1680-65e6-445a-bf6e-82775255ef2d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="support">
+      <UniqueIdentifier>{fe9d96c8-c5ef-4f92-b9dc-79b5d3e4145c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="softfloat">
+      <UniqueIdentifier>{b113952e-b596-4a9e-922f-8ccff5b915ed}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="win32\Shaders">
+      <UniqueIdentifier>{34d75786-02bd-43a5-b45d-934eef34e96e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="nasm">
+      <UniqueIdentifier>{9d6d0e7b-76b0-4b28-a9ef-0b69a02528c7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="86box">
+      <UniqueIdentifier>{7c3b8f12-86b0-4c1e-9a2f-86b0c0de0086}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="win32\Resource Files">
+      <UniqueIdentifier>{5c4c971a-37b6-4c1e-82f1-d225ebb12808}</UniqueIdentifier>
+      <Extensions>ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe</Extensions>
+    </Filter>
+    <Filter Include="dsp3210">
+      <UniqueIdentifier>{6f046035-4e6d-4038-a65f-d789a89ee702}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="kbmcu">
+      <UniqueIdentifier>{b60c3d87-d969-4982-8508-e9fdfc29a312}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="86box\video">
+      <UniqueIdentifier>{b07de761-fb7e-4e0b-8f88-c6a941f9080a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="86box\sound">
+      <UniqueIdentifier>{340b7ab7-01c7-41eb-893b-f5534103303e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="86box\cpu">
+      <UniqueIdentifier>{2fe99492-5723-4941-a8e7-ac1569d12629}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="86box\cpu\softfloat3e">
+      <UniqueIdentifier>{2e878671-8512-43bf-bc1b-534c68197cb0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="86box\mem">
+      <UniqueIdentifier>{0598f2bb-0b5d-4f09-86ed-df29aecadb74}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="86box\utils">
+      <UniqueIdentifier>{60f1f317-0aa1-4c7e-822a-934c2ac0497e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="86box\device">
+      <UniqueIdentifier>{7f288cd1-2dee-42ed-97de-a0cbb39124c6}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\od-generic\prowizard_host.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\midiemu_host.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ahidsound_dsonly.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ahidsound_new.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\avioutput.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\blkdev_host.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\blkdev_win32_ioctl.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\blkdev_win32_spti.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\bsdsock.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\caps\caps_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\clipboard_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\debug_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\dinput.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\direct3d.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\driveclick_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\fsdb_mywin32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\fsdb_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\hardfile_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\ioport.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\keyboard_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\lcd.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\midi.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\mman_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\parser.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\picasso96_win.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\posixemu.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\registry.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cloanto\RetroPlatformGuestIPC.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\rp.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\screenshot.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\serial_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\serial.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sounddep\sound.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\unicode.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\win32_uaenet.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\win32gfx.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\win32gui_extra.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\writelog.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\a2065.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\a2091.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\akiko.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\amax.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ar.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\arcadia.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\audio.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\autoconf.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\blitfunc.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\blittable.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\blitter.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\blkdev.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\blkdev_cdimage.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\bsdsocket_wait.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\bsdsocket_host.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\bsdsocket_results.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\bsdsocket.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\catweasel.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cd32_fmv.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\blkdev_ioctl_common.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cda_play.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cdrom.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cdtv.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cia.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\consolehook.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpudefs.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_0.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_11.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_20.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_31.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpummu.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpustbl.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\crc32.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\custom.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\debug.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\disk.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\diskutil.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dongle.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\drawing.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\driveclick.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\enforcer.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\printer_host.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\epsonprinter.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\expansion.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\fdi2raw.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\filesys.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\fpp.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\fsdb.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\win32_filesys.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\fsusage.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gayle.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gdb_monitor.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gdb_protocol.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\gdb_transport.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gdb_server.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gdb_target.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gfxutil.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\hardfile_cache.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\hardfile.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\identify.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\inputdevice.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\keybuf.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\main.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\memory.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\missing.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\native2amiga.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ncr_scsi.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\newcpu.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\readcpu.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\rommgr.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\sampler_common.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\zfile_host.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sndboard_host.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\dlopen_host.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\sampler.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\sana2.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\savestate.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\scsi.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\scsiemul.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\traps.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\uaeexe.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\uaelib.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\uaeresource.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\uaeserial.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\zfile.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\zfile_archive.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\jit\compemu.cpp">
+      <Filter>jit</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\jit\compemu_fpp.cpp">
+      <Filter>jit</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\jit\compemu_support.cpp">
+      <Filter>jit</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\jit\compstbl.cpp">
+      <Filter>jit</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\moduleripper.cpp">
+      <Filter>prowizard</Filter>
+    </ClCompile>
+    <ClCompile Include="..\win32_scaler.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\crc_csum.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\getbits.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\maketbl.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\pfile.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\tables.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\u_deep.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\u_heavy.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\u_init.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\u_medium.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\u_quick.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\dms\u_rle.cpp">
+      <Filter>unpackers\dms</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\crcio.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\dhuf.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\header.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\huf.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\larc.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\lhamaketbl.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\lharc.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\shuf.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\slide.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\uae_lha.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lha\util.cpp">
+      <Filter>unpackers\lha</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\lzx\unlzx.cpp">
+      <Filter>unpackers\lzx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\wrp\warp.cpp">
+      <Filter>unpackers\wrp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\zip\unzip.cpp">
+      <Filter>unpackers\zip</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_21.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\mp3decoder.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\inputrecord.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\statusbar.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\statusline.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\hrtmon.rom.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\aros.rom.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\specialmonitors.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\events.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\calc.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\isofs.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_22.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpummu30.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_32.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_33.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\astring.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\hashing.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\md5.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\sha1.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\chd.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\huffman.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\chdcodec.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\flac.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\scsitape.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ethernet.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\cirrus_vga.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\qemuuaeglue.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\vga.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gfxboard.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\luascript.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_13.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\uaenative.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\lsi53c895a.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\newcpu_common.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\rtg_convert.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\scp.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\tabletlibrary.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\mp2\kjmp2.cpp">
+      <Filter>unpackers\mp2</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cd32_fmv_genlock.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuboard.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\uaeipc.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\statusline_win32.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_23.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\flashrom.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\lsi53c710.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ncr9x_scsi.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\esp.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ppc\ppc.cpp">
+      <Filter>ppc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_40.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\harddisk.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\chdcdrom.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\chdglue.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\corealloc.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\windows\wintime.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\chd\windows\winwork.cpp">
+      <Filter>unpackers\chd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ppc\ppcd.cpp">
+      <Filter>ppc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dlopen.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\logging.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\midi_parser.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\console.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\clipboard.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\target_defaults.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\focus.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\avsync.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\screenshot_common.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\uaenet.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\input_defaults.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\input_hotkeys.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\keymap.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\hostcfg.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\hostcfg_compat.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\sound_common.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\mman.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\scaler.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\rtg_scaler.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\display_modes.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\registry_ini.cpp">
+      <Filter>shared</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cdtvcr.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\qemu.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_24.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\sndboard.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\def_icons.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ide.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\idecontrollers.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\devices.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\zip\zip.cpp">
+      <Filter>unpackers\zip</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\archivers\zip\ioapi.cpp">
+      <Filter>unpackers\zip</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\pci.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\test_card.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\ne2000.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\qemuvga\es1370.cpp">
+      <Filter>qemu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\mame\tm34010\tms34010.cpp">
+      <Filter>mame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\mame\a2410.cpp">
+      <Filter>mame</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\x86.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\vm.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_50.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\support\time.cpp">
+      <Filter>support</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\framebufferboards.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\win32_videograb.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\fpp_native.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\fpp_softfloat.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp_uae.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\slirp.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\udp.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\tftp.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\tcp_timer.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\tcp_subr.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\tcp_output.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\tcp_input.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\socket.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\slirpdebug.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\sbuf.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\misc.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\mbuf.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\ip_output.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\ip_input.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\ip_icmp.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\if.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\cksum.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\slirp\bootp.cpp">
+      <Filter>slirp</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\softfloat\softfloat.cpp">
+      <Filter>softfloat</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\softfloat\softfloat_decimal.cpp">
+      <Filter>softfloat</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\softfloat\softfloat_fpsp.cpp">
+      <Filter>softfloat</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\rtc.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ini.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_34.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cpuemu_35.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\direct3d11.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\debugmem.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\draco.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\fpp_native_msvc_80bit.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\machdep\m68k.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\dma.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\nmi.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\nvr_at.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\nvr.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\pic.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\pit_fast.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\pit.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\port_6x.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\ppi.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\timer.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\winuae\86box_video.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\winuae\86box_glue.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\winuae\86box_machine.cpp">
+      <Filter>86box</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\disasm.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\win32gui.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\cfgfile.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\tinyxml2.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\floppybridge\floppybridge_lib.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\gdirender.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\darkmode.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\midiemu.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dsp3210\DSP3210_emulation.cpp">
+      <Filter>dsp3210</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\dsp3210\dsp_glue.cpp">
+      <Filter>dsp3210</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\kbmcu\keyboard_mcu_6500_1.cpp">
+      <Filter>kbmcu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\kbmcu\keyboard_mcu_6805.cpp">
+      <Filter>kbmcu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\kbmcu\keyboard_mcu_d8039hlc.cpp">
+      <Filter>kbmcu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\kbmcu\m6805\m68_ops.cpp">
+      <Filter>kbmcu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\kbmcu\m6805\m68emu.cpp">
+      <Filter>kbmcu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\kbmcu\8048\co8048.cpp">
+      <Filter>kbmcu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\mos6502.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\hq2x_d3d.cpp">
+      <Filter>win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_cl54xx.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\clockgen\vid_clockgen_av9194.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\clockgen\vid_clockgen_ch9204.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\clockgen\vid_clockgen_icd2061.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\clockgen\vid_clockgen_ics2494.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_ddc.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_et4000.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_et4000w32.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\winuae\vid_inmos.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_mga.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\winuae\vid_ncr.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\winuae\vid_permedia2.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_att2xc498.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_att20c49x.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_bt48x.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\winuae\vid_ramdac_bt482.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_ibm_rgb528.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_mu9c1880.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_sc1148x.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_sc1502x.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_sdac.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_stg1702.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\ramdac\vid_ramdac_tvp3026.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_s3.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_s3_virge.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_svga.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_svga_render.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_banshee.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_banshee_blitter.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_blitter.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_display.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_fb.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_fifo.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_reg.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_render.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_setup.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\video\vid_voodoo_texture.cpp">
+      <Filter>86box\video</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\sound\snd_cms.cpp">
+      <Filter>86box\sound</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\sound\snd_mpu401.cpp">
+      <Filter>86box\sound</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\sound\snd_opl2_nuked.cpp">
+      <Filter>86box\sound</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\sound\snd_opl3_nuked.cpp">
+      <Filter>86box\sound</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\sound\snd_sb.cpp">
+      <Filter>86box\sound</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\sound\snd_sb_dsp.cpp">
+      <Filter>86box\sound</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\sound\snd_speaker.cpp">
+      <Filter>86box\sound</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\386.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\386_common.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\386_dynarec.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\386_dynarec_ops.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\808x.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\808x_common.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\808x_marty_86box.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\cache_as_ram.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_accumulate.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_allocator.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_backend_arm64.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_backend_arm64_imm.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_backend_arm64_ops.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_backend_arm64_uops.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_backend_x86-64.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_backend_x86-64_ops.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_backend_x86-64_ops_sse.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_backend_x86-64_uops.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_block.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ir.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_3dnow.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_arith.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_branch.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_fpu_arith.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_fpu_constant.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_fpu_loadstore.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_fpu_misc.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_helpers.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_jump.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_logic.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_misc.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_mmx_arith.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_mmx_cmp.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_mmx_loadstore.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_mmx_logic.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_mmx_pack.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_mmx_shift.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_mov.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_rep.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_shift.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_ops_stack.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\codegen\codegen_reg.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\codegen_timing_486.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\codegen_timing_686.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\codegen_timing_common.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\codegen_timing_k6.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\codegen_timing_p6.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\codegen_timing_pentium.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\codegen_timing_winchip.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\codegen_timing_winchip2.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\cpu.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_addsub.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_class.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_compare.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_div.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_extract.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_mul.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_rem.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_roundToInt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_scale.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_sqrt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_f16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_f32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_f64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_f128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_i32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_i32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_i64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_i64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_ui32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_ui32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_ui64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\extF80_to_ui64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f2xm1.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_addsub.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_class.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_compare.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_div.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_getExp.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_getMant.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_minmax.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_mul.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_mulAdd.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_range.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_roundToInt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_sqrt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_extF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_f32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_f64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_i32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_i32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_i64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_i64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_ui32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_ui32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_ui64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f16_to_ui64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_addsub.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_class.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_compare.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_div.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_frc.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_getExp.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_getMant.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_minmax.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_mul.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_mulAdd.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_range.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_roundToInt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_scalef.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_sqrt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_extF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_f16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_f64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_f128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_i32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_i32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_i64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_i64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_ui32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_ui32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_ui64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f32_to_ui64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_addsub.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_class.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_compare.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_div.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_frc.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_getExp.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_getMant.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_minmax.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_mul.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_mulAdd.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_range.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_roundToInt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_scalef.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_sqrt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_extF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_f16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_f32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_f128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_i32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_i32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_i64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_i64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_ui32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_ui32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_ui64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f64_to_ui64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_addsub.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_div.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_mul.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_mulAdd.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_roundToInt.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_extF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_f32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_f64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_i32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_i32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_i64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_i64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_ui32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_ui32_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_ui64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\f128_to_ui64_r_minMag.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i32_to_extF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i32_to_f16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i32_to_f32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i32_to_f64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i32_to_f128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i64_to_extF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i64_to_f16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i64_to_f32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i64_to_f64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\i64_to_f128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\fsincos.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\fyl2x.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\isNaN.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\isSignalingNaN.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_add128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_add256M.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_addMagsExtF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_addMagsF16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_addMagsF128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_addMagsF32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_addMagsF64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_approxRecip_1Ks.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_approxRecipSqrt32_1.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_approxRecipSqrt_1Ks.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_commonNaNToExtF80UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_commonNaNToF16UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_commonNaNToF32UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_commonNaNToF64UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_commonNaNToF128UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_countLeadingZeros8.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_countLeadingZeros16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_countLeadingZeros32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_countLeadingZeros64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_eq128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_le128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_lt128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_mul64ByShifted32To128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_mul64To128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_mul128By32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_mul128To256M.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normRoundPackToExtF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normRoundPackToF16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normRoundPackToF32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normRoundPackToF64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normRoundPackToF128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normSubnormalExtF80Sig.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normSubnormalF16Sig.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normSubnormalF32Sig.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normSubnormalF64Sig.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_normSubnormalF128Sig.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_packToExtF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_propagateNaNExtF80UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_propagateNaNF16UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_propagateNaNF32UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_propagateNaNF64UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_propagateNaNF128UI.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundPackToExtF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundPackToF16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundPackToF32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundPackToF64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundPackToF128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundToI32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundToI64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundToUI32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_roundToUI64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shiftRightJam32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shiftRightJam64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shiftRightJam64Extra.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shiftRightJam128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shiftRightJam128Extra.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shiftRightJam256M.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shortShiftLeft128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shortShiftRight128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shortShiftRightJam64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_shortShiftRightJam64Extra.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_sub128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_sub256M.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_subMagsExtF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_subMagsF16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_subMagsF32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_subMagsF64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\s_subMagsF128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui32_to_extF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui32_to_f16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui32_to_f32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui32_to_f64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui32_to_f128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui64_to_extF80.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui64_to_f16.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui64_to_f32.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui64_to_f64.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\ui64_to_f128.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\softfloat-specialize.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\primitives.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\poly.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\fprem.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\fpatan.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\softfloat3e\consts.cpp">
+      <Filter>86box\cpu\softfloat3e</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\mem\i2c_eeprom.cpp">
+      <Filter>86box\mem</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\mem\mem.cpp">
+      <Filter>86box\mem</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\mem\mmu_2386.cpp">
+      <Filter>86box\mem</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\mem\nmc93cxx.cpp">
+      <Filter>86box\mem</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\mem\smram.cpp">
+      <Filter>86box\mem</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\utils\fifo.cpp">
+      <Filter>86box\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\i2c_gpio.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\i2c.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\kbc_at.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\kbc_at_dev.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\keyboard.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\winuae\keyboard_at_draco.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\mouse_ps2.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\mouse_serial.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\serial.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\fpu.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\i8080.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\device\keyboard_at.cpp">
+      <Filter>86box\device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\vx0.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\vx0_biu.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\x86.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\x86_ops_mmx.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\x86seg.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\x86seg_2386.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\x86seg_common.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\x87.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\x87_ferr.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\86box\cpu\x87_timings.cpp">
+      <Filter>86box\cpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\atonce.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\od-generic\bsdsocket_netdb.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\resources\35floppy.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\amigainfo.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\avioutput.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\chip.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\configfile.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\cpu.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\diskimage.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\Drive.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\expansion.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\file.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\folder.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\h_arrow.cur">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\icon3.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\joystick.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\lcd.bmp">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\misc.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\move_dow.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\move_up.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\paths.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\port.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\quickstart.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\root.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\screen.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\sound.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\winuae.ico">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\xarcade-winuae.bmp">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\drive_click.wav">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\drive_snatch.wav">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\drive_spin.wav">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\drive_spinnd.wav">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+    <None Include="..\resources\drive_startup.wav">
+      <Filter>win32\Resource Files</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="..\resources\winuae.rc">
+      <Filter>win32\Resource Files</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\od-generic\console.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\od-generic\input_defaults.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\od-generic\keymap.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\od-generic\hostcfg.def">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\hostcfg.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\od-generic\sound_common.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\hardfile_defaults.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\printer_host.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\serial_host.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\od-generic\blkdev_ioctl_common.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\od-generic\avsync.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\od-generic\scaler.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\od-generic\display_modes.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\cpu_selection.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\cfgfile_mount.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\resources\resource.h">
+      <Filter>win32\Resource Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\sndboard_host.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\zfile_host.h">
+      <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\target_dlopen.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\gdb_transport.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\uae\caps.h">
+      <Filter>shared</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="..\shaders\VertexShader.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\shaders\PixelShaderPlain.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\shaders\PixelShader.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\shaders\PixelShaderAlpha.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\shaders\PixelShaderMask.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\shaders\PixelShaderPlain_HDR.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\shaders\PixelShader_HDR.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\shaders\PixelShaderAlpha_HDR.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\shaders\PixelShaderMask_HDR.hlsl">
+      <Filter>win32\Shaders</Filter>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="..\fpux64_80.asm">
+      <Filter>nasm</Filter>
+    </CustomBuild>
+    <CustomBuild Include="..\fpux86_80.asm">
+      <Filter>nasm</Filter>
+    </CustomBuild>
+  </ItemGroup>
+</Project>

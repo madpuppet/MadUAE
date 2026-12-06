@@ -1,0 +1,627 @@
+//==================================================================================================================================
+// MadUAE host layer: start-up, paths, logging, configuration hooks, and the maduae_* API used by the MadUAE app (maduae.h).
+//==================================================================================================================================
+#include "sysconfig.h"
+#include "sysdeps.h"
+
+#include <windows.h>
+#include <shlobj.h>
+
+#include "options.h"
+#include "uae.h"
+#include "memory.h"
+#include "newcpu.h"
+#include "custom.h"
+#include "disk.h"
+#include "inputdevice.h"
+#include "debug.h"
+#include "disasm.h"
+#include "gui.h"
+#include "xwin.h"
+#include "savestate.h"
+#include "sounddep/sound.h"
+#include "maduae.h"
+
+//==================================================================================================================================
+// paths: everything lives in "uae" next to the exe
+//==================================================================================================================================
+TCHAR start_path_data[MAX_DPATH];
+TCHAR* conlogfile = NULL;
+int saveimageoriginalpath = 0;
+
+static void BasePath(TCHAR* out, int size, const TCHAR* sub)
+{
+    if (!start_path_data[0])
+    {
+        GetModuleFileName(NULL, start_path_data, MAX_DPATH);
+        TCHAR* p = _tcsrchr(start_path_data, '\\');
+        if (p)
+            p[1] = 0;
+        _tcscat(start_path_data, _T("uae\\"));
+        CreateDirectory(start_path_data, NULL);
+    }
+    _tcsncpy(out, start_path_data, size - 1);
+    out[size - 1] = 0;
+    if (sub && sub[0])
+    {
+        _tcsncat(out, sub, size - _tcslen(out) - 1);
+        CreateDirectory(out, NULL);
+    }
+}
+
+void fetch_configurationpath(TCHAR* out, int size) { BasePath(out, size, _T("Configurations\\")); }
+void fetch_rompath(TCHAR* out, int size) { BasePath(out, size, _T("Roms\\")); }
+void fetch_nvrampath(TCHAR* out, int size) { BasePath(out, size, _T("Nvram\\")); }
+void fetch_statefilepath(TCHAR* out, int size) { BasePath(out, size, _T("Savestates\\")); }
+void fetch_inputfilepath(TCHAR* out, int size) { BasePath(out, size, _T("Savestates\\")); }
+void fetch_ripperpath(TCHAR* out, int size) { BasePath(out, size, _T("Rips\\")); }
+void fetch_videopath(TCHAR* out, int size) { BasePath(out, size, _T("Videos\\")); }
+void fetch_saveimagepath(TCHAR* out, int size, int) { BasePath(out, size, _T("SaveImages\\")); }
+
+bool get_plugin_path(TCHAR* out, int size, const TCHAR* path)
+{
+    BasePath(out, size, _T("Plugins\\"));
+    if (path && path[0])
+    {
+        _tcsncat(out, path, size - _tcslen(out) - 1);
+        _tcsncat(out, _T("\\"), size - _tcslen(out) - 1);
+    }
+    return true;
+}
+
+void fixtrailing(TCHAR* p)
+{
+    if (_tcslen(p) == 0)
+        return;
+    if (p[_tcslen(p) - 1] == '/' || p[_tcslen(p) - 1] == '\\')
+        return;
+    _tcscat(p, _T("\\"));
+}
+
+void getpathpart(TCHAR* outpath, int size, const TCHAR* inpath)
+{
+    _tcsncpy(outpath, inpath, size - 1);
+    outpath[size - 1] = 0;
+    TCHAR* p = _tcsrchr(outpath, '\\');
+    TCHAR* p2 = _tcsrchr(outpath, '/');
+    if (p2 > p)
+        p = p2;
+    if (p)
+        p[0] = 0;
+    fixtrailing(outpath);
+}
+
+void getfilepart(TCHAR* out, int size, const TCHAR* path)
+{
+    out[0] = 0;
+    const TCHAR* p = _tcsrchr(path, '\\');
+    const TCHAR* p2 = _tcsrchr(path, '/');
+    if (p2 > p)
+        p = p2;
+    _tcsncpy(out, p ? p + 1 : path, size - 1);
+    out[size - 1] = 0;
+}
+
+bool samepath(const TCHAR* p1, const TCHAR* p2)
+{
+    if (!_tcsicmp(p1, p2))
+        return true;
+    TCHAR a[MAX_DPATH], b[MAX_DPATH];
+    _tcscpy(a, p1);
+    _tcscpy(b, p2);
+    fixtrailing(a);
+    fixtrailing(b);
+    return !_tcsicmp(a, b);
+}
+
+void fullpath(TCHAR* path, int size, bool)
+{
+    if (!path[0] || (path[0] == '\\' && path[1] == '\\') || path[0] == ':')
+        return;
+    TCHAR tmp[MAX_DPATH];
+    if (GetFullPathName(path, MAX_DPATH, tmp, NULL))
+    {
+        _tcsncpy(path, tmp, size - 1);
+        path[size - 1] = 0;
+    }
+}
+
+void fullpath(TCHAR* path, int size)
+{
+    fullpath(path, size, true);
+}
+
+TCHAR* target_expand_environment(const TCHAR* path, TCHAR* out, int maxlen)
+{
+    if (!path)
+        return NULL;
+    if (out == NULL)
+    {
+        int len = ExpandEnvironmentStrings(path, NULL, 0);
+        if (len <= 0)
+            return my_strdup(path);
+        TCHAR* s = xmalloc(TCHAR, len + 1);
+        ExpandEnvironmentStrings(path, s, len);
+        return s;
+    }
+    if (!ExpandEnvironmentStrings(path, out, maxlen))
+        _tcscpy(out, path);
+    return out;
+}
+
+//==================================================================================================================================
+// logging and the debugger console (WinUAE's console debugger isn't used: MadUAE has its own debugger)
+//==================================================================================================================================
+int console_logging = 0;
+int consoleopen = 0;
+
+static void LogText(const TCHAR* text)
+{
+    char* s = ua(text);
+    maduae_host_log(s);
+    xfree(s);
+}
+
+static void LogFormatted(const TCHAR* format, va_list ap)
+{
+    TCHAR buffer[4096];
+    _vsntprintf(buffer, sizeof buffer / sizeof(TCHAR) - 1, format, ap);
+    buffer[sizeof buffer / sizeof(TCHAR) - 1] = 0;
+    LogText(buffer);
+}
+
+void write_log(const TCHAR* format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    LogFormatted(format, ap);
+    va_end(ap);
+}
+
+void write_log(const char* format, ...)
+{
+    char buffer[4096];
+    va_list ap;
+    va_start(ap, format);
+    vsnprintf(buffer, sizeof buffer - 1, format, ap);
+    va_end(ap);
+    buffer[sizeof buffer - 1] = 0;
+    maduae_host_log(buffer);
+}
+
+void write_logx(const TCHAR* format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    LogFormatted(format, ap);
+    va_end(ap);
+}
+
+void write_dlog(const TCHAR* format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    LogFormatted(format, ap);
+    va_end(ap);
+}
+
+void flush_log(void) {}
+void logging_init(void) {}
+int read_log(void) { return -1; }
+
+void console_out(const TCHAR* text) { LogText(text); }
+void console_out_f(const TCHAR* format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    LogFormatted(format, ap);
+    va_end(ap);
+}
+void console_flush(void) {}
+int console_get(TCHAR* out, int) { out[0] = 0; return -1; }
+bool console_isch(void) { return false; }
+TCHAR console_getch(void) { return 0; }
+void open_console(void) {}
+void close_console(void) {}
+void reopen_console(void) {}
+void activate_console(void) {}
+void deactivate_console(void) {}
+bool is_console_open(void) { return false; }
+bool is_interactive_console(void) { return false; }
+void set_console_input_mode(int) {}
+TCHAR* setconsolemode(TCHAR* buffer, int) { return buffer; }
+void debugger_change(int) {}
+
+void f_out(void* f, const TCHAR* format, ...)
+{
+    TCHAR text[4096];
+    va_list ap;
+    va_start(ap, format);
+    _vsntprintf(text, sizeof text / sizeof(TCHAR) - 1, format, ap);
+    va_end(ap);
+    text[sizeof text / sizeof(TCHAR) - 1] = 0;
+    if (f)
+        _ftprintf((FILE*)f, _T("%s"), text);
+    else
+        LogText(text);
+}
+
+TCHAR* buf_out(TCHAR* buffer, int* bufsize, const TCHAR* format, ...)
+{
+    if (buffer == NULL)
+        return NULL;
+    va_list ap;
+    va_start(ap, format);
+    int count = _vsntprintf(buffer, *bufsize - 1, format, ap);
+    va_end(ap);
+    if (count < 0)
+        count = *bufsize - 1;
+    buffer[count] = 0;
+    *bufsize -= count;
+    return buffer + count;
+}
+
+FILE* log_open(const TCHAR*, int, int, TCHAR*) { return NULL; }
+void log_close(FILE* f) { if (f) fclose(f); }
+
+//==================================================================================================================================
+// machine dependent start-up / configuration hooks
+//==================================================================================================================================
+static DWORD s_emuThreadId;
+
+int machdep_init(void)
+{
+    for (int i = 0; i < MAX_AMIGADISPLAYS; i++)
+    {
+        adisplays[i].picasso_requested_on = 0;
+        adisplays[i].picasso_on = 0;
+    }
+    return 1;
+}
+
+void machdep_free(void) {}
+
+bool is_mainthread(void) { return GetCurrentThreadId() == s_emuThreadId; }
+
+int sleep_millis(int ms)
+{
+    Sleep(ms > 0 ? ms : 0);
+    return 0;
+}
+
+LONG WIN32_ExceptionFilter(struct _EXCEPTION_POINTERS*, DWORD) { return EXCEPTION_CONTINUE_SEARCH; }
+void setup_brkhandler(void) {}
+
+void target_default_options(struct uae_prefs* p, int type)
+{
+    if (type == 2 || type == 0 || type == 3)
+    {
+        p->host_active_nocapture_pause = false;
+        p->host_active_nocapture_nosound = false;
+        p->host_inactive_nosound = false;
+        p->host_inactive_pause = false;
+        p->host_iconified_nosound = false;
+        p->host_iconified_pause = false;
+    }
+}
+void target_fixup_options(struct uae_prefs* p)
+{
+    // MadUAE draws its own window, the core never captures the mouse or goes full screen
+    p->gfx_apmode[0].gfx_fullscreen = GFX_WINDOW;
+    p->gfx_apmode[1].gfx_fullscreen = GFX_WINDOW;
+}
+void target_save_options(struct zfile*, struct uae_prefs*) {}
+int target_parse_option(struct uae_prefs*, const TCHAR*, const TCHAR*, int) { return 0; }
+int target_cfgfile_load(struct uae_prefs*, const TCHAR*, int, int) { return 0; }
+void target_multipath_modified(struct uae_prefs*) {}
+void target_addtorecent(const TCHAR*, int) {}
+void target_setdefaultstatefilename(const TCHAR*) {}
+void target_run(void) {}
+void target_restart(void) {}
+void target_quit(void) {}
+void target_reset(void) {}
+void target_cpu_speed(void) {}
+void target_paste_to_keyboard(void) {}
+void target_osk_control(int, int, int, int) {}
+bool target_osd_keyboard(int) { return false; }
+bool target_can_autoswitchdevice(void) { return false; }
+bool target_isrelativemode(void) { return true; }
+void target_inputdevice_acquire(void) {}
+void target_inputdevice_unacquire(bool) {}
+int target_checkcapslock(int, int*) { return 0; }
+int getcapslockstate(void) { return 0; }
+void setcapslockstate(int) {}
+void release_keys(void) {}
+int translate_message(int, TCHAR* out) { out[0] = 0; return 0; }
+uae_u8* target_load_keyfile(struct uae_prefs*, const TCHAR*, int* size, TCHAR*) { *size = 0; return NULL; }
+uae_u32 emulib_target_getcpurate(uae_u32, uae_u32* low) { *low = 0; return 0; }
+int get_guid_target(uae_u8*) { return 0; }
+int target_get_volume_name(struct uaedev_mount_info*, struct uaedev_config_info*, bool, bool, int) { return 0; }
+
+void target_getdate(int* y, int* m, int* d)
+{
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    *y = st.wYear;
+    *m = st.wMonth;
+    *d = st.wDay;
+}
+
+//==================================================================================================================================
+// GUI: none. Messages go to the log.
+//==================================================================================================================================
+int gui_init(void) { return 1; }
+int gui_update(void) { return 0; }
+void gui_exit(void) {}
+void gui_display(int) {}
+void gui_filename(int, const TCHAR*) {}
+void gui_fps(int, int, bool, int, int) {}
+void gui_led(int, int, int) {}
+void gui_flicker_led(int, int, int) {}
+void gui_gameport_axis_change(int, int, int, int) {}
+void gui_gameport_button_change(int, int, int) {}
+bool gui_ask_disk(int, TCHAR*, int) { return false; }
+bool isguiactive(void) { return false; }
+void statusline_updated(int) {}
+
+void gui_message(const TCHAR* format, ...)
+{
+    va_list ap;
+    va_start(ap, format);
+    LogFormatted(format, ap);
+    va_end(ap);
+    LogText(_T("\n"));
+}
+
+void notify_user(int msg)
+{
+    write_log(_T("notify_user %d\n"), msg);
+}
+
+void notify_user_parms(int msg, const TCHAR* format, ...)
+{
+    write_log(_T("notify_user %d: "), msg);
+    va_list ap;
+    va_start(ap, format);
+    LogFormatted(format, ap);
+    va_end(ap);
+    LogText(_T("\n"));
+}
+
+//==================================================================================================================================
+// debugger views (WinUAE's GUI debugger): unused
+//==================================================================================================================================
+void update_debug_info(void) {}
+void update_disassembly(uae_u32) {}
+void update_memdump(uae_u32) {}
+
+//==================================================================================================================================
+// maduae_* API
+//==================================================================================================================================
+static volatile bool s_debugHookArmed;
+
+int maduae_main(int argc, const char** argv)
+{
+    s_emuThreadId = GetCurrentThreadId();
+
+    // cfgfile expects the WinUAE TCHAR command line
+    TCHAR** targv = xcalloc(TCHAR*, argc + 1);
+    for (int i = 0; i < argc; i++)
+        targv[i] = au(argv[i]);
+
+    extern void maduae_keyboard_init(void);
+    extern bool preinit_shm(void);
+    maduae_keyboard_init();
+    uae_time_init();
+    if (!preinit_shm())
+    {
+        write_log(_T("MadUAE: could not reserve the emulated address space\n"));
+        return 1;
+    }
+    real_main(argc, targv);
+
+    for (int i = 0; i < argc; i++)
+        xfree(targv[i]);
+    xfree(targv);
+    return 0;
+}
+
+void maduae_quit(void)
+{
+    uae_quit();
+}
+
+void maduae_reset(int hard)
+{
+    uae_reset(hard ? 1 : 0, 0);
+}
+
+void maduae_insert_disk(int drive, const char* path)
+{
+    if (drive < 0 || drive >= 4)
+        return;
+    if (!path || !path[0])
+    {
+        disk_eject(drive);
+        return;
+    }
+    TCHAR* tpath = au(path);
+    _tcsncpy(changed_prefs.floppyslots[drive].df, tpath, MAX_DPATH - 1);
+    disk_insert(drive, tpath);
+    xfree(tpath);
+}
+
+int maduae_set_option(const char* option)
+{
+    TCHAR* line = au(option);
+    TCHAR* eq = _tcschr(line, '=');
+    int ok = 0;
+    if (eq)
+    {
+        *eq = 0;
+        ok = cfgfile_parse_option(&changed_prefs, line, eq + 1, 0);
+        set_config_changed();
+    }
+    xfree(line);
+    return ok;
+}
+
+void maduae_set_warp(int enable)
+{
+    warpmode(enable ? 1 : 0);
+}
+
+// silence the sound while the debugger holds the emulator, resume when it runs again
+void maduae_pause_sound(int pause)
+{
+    if (pause)
+        pause_sound();
+    else
+        resume_sound();
+}
+
+void maduae_set_volume(int percent)
+{
+    if (percent < 0)
+        percent = 0;
+    if (percent > 100)
+        percent = 100;
+    // WinUAE's master volume is an attenuation: 0 = full volume
+    set_volume(100 - percent, percent == 0);
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------
+// debug hook: armed by setting SPCFLAG_BRK with 'debugging' on, so the CPU calls debug() (debug.cpp) before each instruction.
+// debug() hands over to maduae_debug_hook() while the hook is armed (see tools/patches).
+//----------------------------------------------------------------------------------------------------------------------------------
+extern int debugging;
+
+void maduae_set_debug_hook(int enable)
+{
+    s_debugHookArmed = enable != 0;
+    if (enable)
+    {
+        debugging = 1;
+        set_special(SPCFLAG_BRK);
+    }
+    else
+    {
+        debugging = 0;
+    }
+}
+
+// called from debug() on the emulator thread; returns true if MadUAE handled the debugger entry
+bool maduae_debug_hook(void)
+{
+    if (!s_debugHookArmed)
+        return false;
+    uaecptr pc = munge24(m68k_getpc());
+    if (maduae_host_debug_hook(pc) && s_debugHookArmed)
+    {
+        set_special(SPCFLAG_BRK);
+    }
+    else
+    {
+        s_debugHookArmed = false;
+        debugging = 0;
+    }
+    return true;
+}
+
+void maduae_get_cpu_state(maduae_cpu_state* s)
+{
+    MakeSR();
+    for (int i = 0; i < 8; i++)
+    {
+        s->d[i] = m68k_dreg(regs, i);
+        s->a[i] = m68k_areg(regs, i);
+    }
+    s->pc = m68k_getpc();
+    s->usp = regs.s ? regs.usp : m68k_areg(regs, 7);
+    s->isp = regs.s && !regs.m ? m68k_areg(regs, 7) : regs.isp;
+    s->sr = regs.sr;
+    s->ir = regs.ir;
+    s->cpuModel = currprefs.cpu_model;
+}
+
+void maduae_get_beam(int* vp, int* hp, int* frameLines)
+{
+    *vp = vpos;
+    *hp = agnus_hpos;
+    *frameLines = maxvpos;
+}
+
+uint32_t maduae_read_memory(uint32_t addr, uint8_t* out, uint32_t len)
+{
+    for (uint32_t i = 0; i < len; i++)
+        out[i] = (uint8_t)get_byte_debug(addr + i);
+    return len;
+}
+
+uint32_t maduae_disassemble(uint32_t addr, char* out, int outLen)
+{
+    TCHAR buf[256];
+    uaecptr next = addr + 2;
+    buf[0] = 0;
+    m68k_disasm_2(buf, sizeof buf / sizeof(TCHAR), addr, NULL, 0, &next, 1, NULL, NULL, 0xffffffff, 1);
+    // strip the trailing newline
+    size_t l = _tcslen(buf);
+    while (l > 0 && (buf[l - 1] == '\n' || buf[l - 1] == '\r'))
+        buf[--l] = 0;
+    char* s = ua(buf);
+    strncpy(out, s, outLen - 1);
+    out[outLen - 1] = 0;
+    xfree(s);
+    return next;
+}
+
+uint32_t maduae_chip_ram_size(void)
+{
+    return currprefs.chipmem.size;
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------
+// input
+//----------------------------------------------------------------------------------------------------------------------------------
+void maduae_key(int amigaKeycode, int pressed)
+{
+    if (amigaKeycode < 0 || amigaKeycode >= 0x80)
+        return;
+    inputdevice_do_keyboard(amigaKeycode, pressed ? 1 : 0);
+}
+
+void maduae_joystick(int port, int bits)
+{
+    static int s_last[2];
+    if (port < 0 || port > 1)
+        return;
+    static const int events[2][6] =
+    {
+        { INPUTEVENT_JOY1_UP, INPUTEVENT_JOY1_DOWN, INPUTEVENT_JOY1_LEFT, INPUTEVENT_JOY1_RIGHT, INPUTEVENT_JOY1_FIRE_BUTTON, INPUTEVENT_JOY1_2ND_BUTTON },
+        { INPUTEVENT_JOY2_UP, INPUTEVENT_JOY2_DOWN, INPUTEVENT_JOY2_LEFT, INPUTEVENT_JOY2_RIGHT, INPUTEVENT_JOY2_FIRE_BUTTON, INPUTEVENT_JOY2_2ND_BUTTON },
+    };
+    int changed = bits ^ s_last[port];
+    for (int b = 0; b < 6; b++)
+    {
+        if (changed & (1 << b))
+            send_input_event(events[port][b], (bits >> b) & 1, 1, 0);
+    }
+    s_last[port] = bits;
+}
+
+void maduae_mouse(int dx, int dy, int buttons)
+{
+    static int s_lastButtons;
+    if (dx)
+        send_input_event(INPUTEVENT_MOUSE1_HORIZ, dx, 0, 0);
+    if (dy)
+        send_input_event(INPUTEVENT_MOUSE1_VERT, dy, 0, 0);
+    static const int events[3] = { INPUTEVENT_JOY1_FIRE_BUTTON, INPUTEVENT_JOY1_2ND_BUTTON, INPUTEVENT_JOY1_3RD_BUTTON };
+    int changed = buttons ^ s_lastButtons;
+    for (int b = 0; b < 3; b++)
+    {
+        if (changed & (1 << b))
+            send_input_event(events[b], (buttons >> b) & 1, 1, 0);
+    }
+    s_lastButtons = buttons;
+}

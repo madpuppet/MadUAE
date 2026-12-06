@@ -1,0 +1,702 @@
+#include "common.h"
+#include "UaeBridge.h"
+#include "WindowManager.h"
+#include "SourceFileManager.h"
+#include "LogManager.h"
+#include <thread>
+
+//==================================================================================================================================
+// core -> host callbacks (emulator thread)
+//==================================================================================================================================
+extern "C" void maduae_host_frame(const uint32_t* pixels, int width, int height, int pitchBytes)
+{
+    UaeBridge::Instance().OnFrame(pixels, width, height, pitchBytes);
+}
+
+extern "C" void maduae_host_vsync(void)
+{
+    UaeBridge::Instance().OnVsync();
+}
+
+extern "C" int maduae_host_debug_hook(uint32_t pc)
+{
+    return UaeBridge::Instance().OnDebugHook(pc);
+}
+
+// WinUAE logs a lot (every config line, every chipset mode change), so it goes to its own file rather than the Debug
+// Output window
+extern "C" void maduae_host_log(const char* text)
+{
+    static FILE* s_log = fopen("uae_log.txt", "w");
+    if (s_log)
+    {
+        fputs(text, s_log);
+        fflush(s_log);
+    }
+#if defined(_WIN64)
+    OutputDebugStringA(text);
+#endif
+}
+
+//==================================================================================================================================
+// start / quit
+//==================================================================================================================================
+void UaeBridge::Start(const std::vector<std::string>& args)
+{
+    if (m_running)
+        return;
+    m_running = true;
+
+    auto emulator = [this, args]()
+        {
+            std::vector<const char*> argv;
+            argv.push_back("maduae.exe");
+            for (auto& a : args)
+                argv.push_back(a.c_str());
+            maduae_main((int)argv.size(), argv.data());
+            m_running = false;
+            Log(LogGroup::System, "Emulator stopped\n");
+        };
+    std::thread(emulator).detach();
+}
+
+void UaeBridge::Quit()
+{
+    if (!m_running)
+        return;
+    SendToEmu([]() { maduae_quit(); });
+    m_stopped = false;
+
+    // give the core a moment to shut down (sound, threads) before the process exits
+    for (int i = 0; i < 100 && m_running; i++)
+        SDL_Delay(10);
+}
+
+//==================================================================================================================================
+// command queues
+//==================================================================================================================================
+void UaeBridge::SendToEmu(Cmd cmd)
+{
+    std::lock_guard lock(m_emuMutex);
+    m_toEmu.push_back(std::move(cmd));
+}
+
+void UaeBridge::SendToUI(Cmd cmd)
+{
+    std::lock_guard lock(m_uiMutex);
+    m_toUI.push_back(std::move(cmd));
+}
+
+void UaeBridge::ExecuteEmuCmds()
+{
+    std::vector<Cmd> run;
+    {
+        std::lock_guard lock(m_emuMutex);
+        run.swap(m_toEmu);
+    }
+    for (auto& cmd : run)
+        cmd();
+}
+
+void UaeBridge::ExecuteUICmds()
+{
+    std::vector<Cmd> run;
+    {
+        std::lock_guard lock(m_uiMutex);
+        run.swap(m_toUI);
+    }
+    for (auto& cmd : run)
+        cmd();
+}
+
+//==================================================================================================================================
+// frames
+//==================================================================================================================================
+void UaeBridge::OnFrame(const uint32_t* pixels, int width, int height, int pitchBytes)
+{
+    m_frameCount++;
+
+    u32* copy = new u32[width * height];
+    for (int y = 0; y < height; y++)
+        memcpy(copy + y * width, (const u8*)pixels + (size_t)y * pitchBytes, width * 4);
+
+    std::lock_guard lock(m_frameMutex);
+    delete[] m_frame.m_pixels;      // the UI didn't take the previous one: drop it
+    m_frame.m_pixels = copy;
+    m_frame.m_width = width;
+    m_frame.m_height = height;
+}
+
+bool UaeBridge::PopFrame(UaeFrame& frame)
+{
+    std::lock_guard lock(m_frameMutex);
+    if (!m_frame.m_pixels)
+        return false;
+    frame = m_frame;
+    m_frame = UaeFrame();
+    return true;
+}
+
+void UaeBridge::OnVsync()
+{
+    ExecuteEmuCmds();
+    CaptureState();
+    CaptureWatches();
+}
+
+//==================================================================================================================================
+// machine control
+//==================================================================================================================================
+void UaeBridge::Reset(bool hard)
+{
+    SendToEmu([hard]() { maduae_reset(hard ? 1 : 0); });
+    Continue();
+}
+
+void UaeBridge::InsertDisk(int drive, const std::string& path)
+{
+    SendToEmu([drive, path]() { maduae_insert_disk(drive, path.c_str()); });
+}
+
+void UaeBridge::SetOption(const std::string& option)
+{
+    SendToEmu([option]()
+        {
+            if (!maduae_set_option(option.c_str()))
+                maduae_host_log(std::format("MadUAE: unknown option '{}'\n", option).c_str());
+        });
+}
+
+void UaeBridge::SetWarp(bool enable)
+{
+    SendToEmu([enable]() { maduae_set_warp(enable); });
+}
+
+void UaeBridge::SetVolume(int percent)
+{
+    SendToEmu([percent]() { maduae_set_volume(percent); });
+}
+
+//==================================================================================================================================
+// debugger
+//==================================================================================================================================
+
+// the debug hook costs speed, so it is only armed while something needs it
+void UaeBridge::UpdateDebugHook()
+{
+    bool want = !m_breakpoints.empty() || m_pauseRequested || m_stepsLeft > 0;
+    if (want || m_hookArmed)
+        maduae_set_debug_hook(want ? 1 : 0);
+    m_hookArmed = want;
+}
+
+void UaeBridge::Pause()
+{
+    SendToEmu([this]()
+        {
+            if (!m_stopped)
+            {
+                m_pauseRequested = true;
+                UpdateDebugHook();
+            }
+        });
+}
+
+void UaeBridge::Continue()
+{
+    SendToEmu([this]() { ResumeFromEmu(0); });
+}
+
+void UaeBridge::SingleStep()
+{
+    SendToEmu([this]() { ResumeFromEmu(1); });
+}
+
+void UaeBridge::MultiStep()
+{
+    SendToEmu([this]() { ResumeFromEmu(64); });
+}
+
+int UaeBridge::SetBreakpoint(int fileID, int lineID, u32 addr, bool oneShot)
+{
+    UaeBreakpoint bp;
+    bp.m_id = m_nextBreakpointID++;
+    bp.m_addr = addr;
+    bp.m_fileID = fileID;
+    bp.m_lineID = lineID;
+    bp.m_once = oneShot;
+    SendToEmu([this, bp]()
+        {
+            m_breakpoints.push_back(bp);
+            UpdateDebugHook();
+        });
+    return bp.m_id;
+}
+
+void UaeBridge::ClearBreakpoint(int breakpointID)
+{
+    SendToEmu([this, breakpointID]()
+        {
+            std::erase_if(m_breakpoints, [breakpointID](const UaeBreakpoint& bp) { return bp.m_id == breakpointID; });
+            UpdateDebugHook();
+        });
+}
+
+// called before every instruction while the hook is armed
+int UaeBridge::OnDebugHook(u32 pc)
+{
+    if (m_stepsLeft > 0)
+    {
+        if (--m_stepsLeft == 0)
+            Stop(pc, nullptr);
+    }
+    else if (m_pauseRequested)
+    {
+        Stop(pc, nullptr);
+    }
+    else
+    {
+        for (auto& bp : m_breakpoints)
+        {
+            if (bp.m_addr == pc)
+            {
+                UaeBreakpoint hit = bp;
+                Stop(pc, &hit);
+                break;
+            }
+        }
+    }
+
+    bool want = !m_breakpoints.empty() || m_pauseRequested || m_stepsLeft > 0;
+    m_hookArmed = want;
+    return want ? 1 : 0;
+}
+
+// hold the emulator at pc until the UI says Continue / SingleStep
+void UaeBridge::Stop(u32 pc, const UaeBreakpoint* bp)
+{
+    m_pauseRequested = false;
+    m_stopped = true;
+    maduae_pause_sound(1);
+
+    // one shot breakpoints (run to line) go as soon as anything stops the emulator here
+    std::erase_if(m_breakpoints, [pc](const UaeBreakpoint& b) { return b.m_once && b.m_addr == pc; });
+
+    CaptureState();
+    CaptureWatches();
+
+    int fileID = bp ? bp->m_fileID : 0;
+    SendToUI([this, fileID]()
+        {
+            int id = fileID ? fileID : GetActiveFileID();
+            WindowMessageStruct msg;
+            msg.m_type = WindowMessage::Window_BreakpointHit;
+            msg.m_flags = WMF_EarlyOut | WMF_Window | WMF_TabActive;
+            msg.m_sourceFile = SourceFileManager::Instance().FindFileByID(id);
+            if (msg.m_sourceFile)
+                WindowManager::Instance().Message(msg);
+        });
+
+    while (m_stopped)
+    {
+        SDL_Delay(1);
+        bool any;
+        {
+            std::lock_guard lock(m_emuMutex);
+            any = !m_toEmu.empty();
+        }
+        if (any)
+        {
+            ExecuteEmuCmds();
+            // windows may have moved their watches, or memory was changed
+            CaptureWatches();
+        }
+    }
+
+    maduae_pause_sound(0);
+}
+
+void UaeBridge::ResumeFromEmu(int steps)
+{
+    m_stepsLeft = steps;
+    m_pauseRequested = false;
+    m_stopped = false;
+    UpdateDebugHook();
+}
+
+//==================================================================================================================================
+// state snapshots
+//==================================================================================================================================
+void UaeBridge::CaptureState()
+{
+    UaeState s;
+    maduae_get_cpu_state(&s.m_cpu);
+    maduae_get_beam(&s.m_vpos, &s.m_hpos, &s.m_frameLines);
+    s.m_frame = m_frameCount;
+    s.m_valid = true;
+
+    std::lock_guard lock(m_stateMutex);
+    m_state = s;
+}
+
+UaeState UaeBridge::GetState()
+{
+    std::lock_guard lock(m_stateMutex);
+    return m_state;
+}
+
+int UaeBridge::AddWatch()
+{
+    std::lock_guard lock(m_watchMutex);
+    int id = m_nextWatchID++;
+    m_watches[id] = UaeWatch();
+    return id;
+}
+
+void UaeBridge::RemoveWatch(int id)
+{
+    std::lock_guard lock(m_watchMutex);
+    m_watches.erase(id);
+}
+
+void UaeBridge::SetWatch(int id, u32 addr, u32 length, int disasmLines)
+{
+    std::lock_guard lock(m_watchMutex);
+    auto it = m_watches.find(id);
+    if (it == m_watches.end())
+        return;
+    auto& w = it->second;
+    if (w.m_addr == addr && w.m_length == length && w.m_disasmLines == disasmLines)
+        return;
+    w.m_addr = addr;
+    w.m_length = length;
+    w.m_disasmLines = disasmLines;
+
+    // while stopped the emulator thread only captures after a command: queue an empty one
+    if (m_stopped)
+        SendToEmu([]() {});
+}
+
+bool UaeBridge::GetWatch(int id, UaeWatch& out, u32& version)
+{
+    std::lock_guard lock(m_watchMutex);
+    auto it = m_watches.find(id);
+    if (it == m_watches.end() || it->second.m_version == version)
+        return false;
+    out = it->second;
+    version = out.m_version;
+    return true;
+}
+
+void UaeBridge::CaptureWatches()
+{
+    // read the requests, capture without holding the lock, then store
+    std::vector<std::pair<int, UaeWatch>> requests;
+    {
+        std::lock_guard lock(m_watchMutex);
+        for (auto& [id, w] : m_watches)
+        {
+            UaeWatch r;
+            r.m_addr = w.m_addr;
+            r.m_length = w.m_length;
+            r.m_disasmLines = w.m_disasmLines;
+            requests.emplace_back(id, std::move(r));
+        }
+    }
+
+    for (auto& [id, w] : requests)
+    {
+        if (w.m_length)
+        {
+            w.m_memory.resize(w.m_length);
+            maduae_read_memory(w.m_addr, w.m_memory.data(), w.m_length);
+        }
+        u32 addr = w.m_addr;
+        for (int i = 0; i < w.m_disasmLines; i++)
+        {
+            char text[256];
+            u32 next = maduae_disassemble(addr, text, sizeof text);
+            w.m_disasm.push_back({ addr, text });
+            addr = next > addr ? next : addr + 2;
+        }
+    }
+
+    std::lock_guard lock(m_watchMutex);
+    for (auto& [id, w] : requests)
+    {
+        auto it = m_watches.find(id);
+        if (it == m_watches.end())
+            continue;
+        auto& dst = it->second;
+        // the window may have moved the watch while capturing: keep its new request
+        if (dst.m_addr != w.m_addr || dst.m_length != w.m_length || dst.m_disasmLines != w.m_disasmLines)
+            continue;
+        if (dst.m_memory == w.m_memory && dst.m_disasm.size() == w.m_disasm.size() &&
+            std::equal(dst.m_disasm.begin(), dst.m_disasm.end(), w.m_disasm.begin(),
+                [](const UaeDisasmLine& a, const UaeDisasmLine& b) { return a.m_addr == b.m_addr && a.m_text == b.m_text; }))
+            continue;
+        dst.m_memory = std::move(w.m_memory);
+        dst.m_disasm = std::move(w.m_disasm);
+        dst.m_version++;
+    }
+}
+
+//==================================================================================================================================
+// input
+//==================================================================================================================================
+void UaeBridge::Key(int amigaKeycode, bool pressed)
+{
+    SendToEmu([amigaKeycode, pressed]() { maduae_key(amigaKeycode, pressed ? 1 : 0); });
+}
+
+void UaeBridge::Joystick(int port, int bits)
+{
+    SendToEmu([port, bits]() { maduae_joystick(port, bits); });
+}
+
+void UaeBridge::Mouse(int dx, int dy, int buttons)
+{
+    SendToEmu([dx, dy, buttons]() { maduae_mouse(dx, dy, buttons); });
+}
+
+// Amiga raw keycodes by PC key position (the Amiga keyboard layout is close to a US PC one)
+int UaeBridge::AmigaKeyFromScancode(SDL_Scancode sc)
+{
+    switch (sc)
+    {
+        case SDL_SCANCODE_GRAVE: return 0x00;
+        case SDL_SCANCODE_1: return 0x01;
+        case SDL_SCANCODE_2: return 0x02;
+        case SDL_SCANCODE_3: return 0x03;
+        case SDL_SCANCODE_4: return 0x04;
+        case SDL_SCANCODE_5: return 0x05;
+        case SDL_SCANCODE_6: return 0x06;
+        case SDL_SCANCODE_7: return 0x07;
+        case SDL_SCANCODE_8: return 0x08;
+        case SDL_SCANCODE_9: return 0x09;
+        case SDL_SCANCODE_0: return 0x0a;
+        case SDL_SCANCODE_MINUS: return 0x0b;
+        case SDL_SCANCODE_EQUALS: return 0x0c;
+        case SDL_SCANCODE_BACKSLASH: return 0x0d;
+        case SDL_SCANCODE_KP_0: return 0x0f;
+
+        case SDL_SCANCODE_Q: return 0x10;
+        case SDL_SCANCODE_W: return 0x11;
+        case SDL_SCANCODE_E: return 0x12;
+        case SDL_SCANCODE_R: return 0x13;
+        case SDL_SCANCODE_T: return 0x14;
+        case SDL_SCANCODE_Y: return 0x15;
+        case SDL_SCANCODE_U: return 0x16;
+        case SDL_SCANCODE_I: return 0x17;
+        case SDL_SCANCODE_O: return 0x18;
+        case SDL_SCANCODE_P: return 0x19;
+        case SDL_SCANCODE_LEFTBRACKET: return 0x1a;
+        case SDL_SCANCODE_RIGHTBRACKET: return 0x1b;
+        case SDL_SCANCODE_KP_1: return 0x1d;
+        case SDL_SCANCODE_KP_2: return 0x1e;
+        case SDL_SCANCODE_KP_3: return 0x1f;
+
+        case SDL_SCANCODE_A: return 0x20;
+        case SDL_SCANCODE_S: return 0x21;
+        case SDL_SCANCODE_D: return 0x22;
+        case SDL_SCANCODE_F: return 0x23;
+        case SDL_SCANCODE_G: return 0x24;
+        case SDL_SCANCODE_H: return 0x25;
+        case SDL_SCANCODE_J: return 0x26;
+        case SDL_SCANCODE_K: return 0x27;
+        case SDL_SCANCODE_L: return 0x28;
+        case SDL_SCANCODE_SEMICOLON: return 0x29;
+        case SDL_SCANCODE_APOSTROPHE: return 0x2a;
+        case SDL_SCANCODE_NONUSHASH: return 0x2b;
+        case SDL_SCANCODE_KP_4: return 0x2d;
+        case SDL_SCANCODE_KP_5: return 0x2e;
+        case SDL_SCANCODE_KP_6: return 0x2f;
+
+        case SDL_SCANCODE_NONUSBACKSLASH: return 0x30;
+        case SDL_SCANCODE_Z: return 0x31;
+        case SDL_SCANCODE_X: return 0x32;
+        case SDL_SCANCODE_C: return 0x33;
+        case SDL_SCANCODE_V: return 0x34;
+        case SDL_SCANCODE_B: return 0x35;
+        case SDL_SCANCODE_N: return 0x36;
+        case SDL_SCANCODE_M: return 0x37;
+        case SDL_SCANCODE_COMMA: return 0x38;
+        case SDL_SCANCODE_PERIOD: return 0x39;
+        case SDL_SCANCODE_SLASH: return 0x3a;
+        case SDL_SCANCODE_KP_PERIOD: return 0x3c;
+        case SDL_SCANCODE_KP_7: return 0x3d;
+        case SDL_SCANCODE_KP_8: return 0x3e;
+        case SDL_SCANCODE_KP_9: return 0x3f;
+
+        case SDL_SCANCODE_SPACE: return 0x40;
+        case SDL_SCANCODE_BACKSPACE: return 0x41;
+        case SDL_SCANCODE_TAB: return 0x42;
+        case SDL_SCANCODE_KP_ENTER: return 0x43;
+        case SDL_SCANCODE_RETURN: return 0x44;
+        case SDL_SCANCODE_ESCAPE: return 0x45;
+        case SDL_SCANCODE_DELETE: return 0x46;
+        case SDL_SCANCODE_KP_MINUS: return 0x4a;
+        case SDL_SCANCODE_UP: return 0x4c;
+        case SDL_SCANCODE_DOWN: return 0x4d;
+        case SDL_SCANCODE_RIGHT: return 0x4e;
+        case SDL_SCANCODE_LEFT: return 0x4f;
+        case SDL_SCANCODE_F1: return 0x50;
+        case SDL_SCANCODE_F2: return 0x51;
+        case SDL_SCANCODE_F3: return 0x52;
+        case SDL_SCANCODE_F4: return 0x53;
+        case SDL_SCANCODE_F5: return 0x54;
+        case SDL_SCANCODE_F6: return 0x55;
+        case SDL_SCANCODE_F7: return 0x56;
+        case SDL_SCANCODE_F8: return 0x57;
+        case SDL_SCANCODE_F9: return 0x58;
+        case SDL_SCANCODE_F10: return 0x59;
+        case SDL_SCANCODE_NUMLOCKCLEAR: return 0x5a;    // keypad (
+        case SDL_SCANCODE_SCROLLLOCK: return 0x5b;      // keypad )
+        case SDL_SCANCODE_KP_DIVIDE: return 0x5c;
+        case SDL_SCANCODE_KP_MULTIPLY: return 0x5d;
+        case SDL_SCANCODE_KP_PLUS: return 0x5e;
+        case SDL_SCANCODE_F11: return 0x5f;             // HELP
+        case SDL_SCANCODE_HOME: return 0x5f;            // HELP
+
+        case SDL_SCANCODE_LSHIFT: return 0x60;
+        case SDL_SCANCODE_RSHIFT: return 0x61;
+        case SDL_SCANCODE_CAPSLOCK: return 0x62;
+        case SDL_SCANCODE_LCTRL: return 0x63;
+        case SDL_SCANCODE_LALT: return 0x64;
+        case SDL_SCANCODE_RALT: return 0x65;
+        case SDL_SCANCODE_LGUI: return 0x66;            // left Amiga
+        case SDL_SCANCODE_RGUI: return 0x67;            // right Amiga
+        case SDL_SCANCODE_APPLICATION: return 0x67;     // right Amiga
+        case SDL_SCANCODE_RCTRL: return 0x67;           // right Amiga (the Windows keys are often taken by the OS)
+        default: return -1;
+    }
+}
+
+// first gamepad (left stick / d-pad, A fire, B second button) -> Amiga joystick port (game port 1)
+bool UaeBridge::HandleControllerEvent(SDL_Event* e)
+{
+    switch (e->type)
+    {
+        case SDL_EVENT_GAMEPAD_ADDED:
+        {
+            SDL_Gamepad* pad = SDL_OpenGamepad(e->gdevice.which);
+            if (pad)
+                m_gamepads.push_back(pad);
+            return true;
+        }
+        case SDL_EVENT_GAMEPAD_REMOVED:
+        {
+            std::erase_if(m_gamepads, [e](SDL_Gamepad* pad)
+                {
+                    if (SDL_GetGamepadID(pad) != e->gdevice.which)
+                        return false;
+                    SDL_CloseGamepad(pad);
+                    return true;
+                });
+            break;
+        }
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        case SDL_EVENT_GAMEPAD_BUTTON_UP:
+            break;
+        default:
+            return false;
+    }
+
+    int bits = 0;
+    if (!m_gamepads.empty())
+    {
+        SDL_Gamepad* pad = m_gamepads[0];
+        const int dead = 12000;
+        int x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX);
+        int y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);
+        if (y < -dead || SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP)) bits |= 1;
+        if (y > dead || SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) bits |= 2;
+        if (x < -dead || SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) bits |= 4;
+        if (x > dead || SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) bits |= 8;
+        if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH)) bits |= 16;
+        if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST)) bits |= 32;
+    }
+    if (bits != m_sentJoystick)
+    {
+        m_sentJoystick = bits;
+        Joystick(1, bits);
+    }
+    return true;
+}
+
+//==================================================================================================================================
+// mouse
+//==================================================================================================================================
+void UaeBridge::CaptureMouse(SDL_Window* window)
+{
+    if (!window || m_mouseWindow == window)
+        return;
+    ReleaseMouse();
+    if (!SDL_SetWindowRelativeMouseMode(window, true))
+    {
+        Log(LogGroup::System, "Mouse capture failed: {}\n", SDL_GetError());
+        return;
+    }
+    m_mouseWindow = window;
+    m_mouseButtons = 0;
+}
+
+void UaeBridge::ReleaseMouse()
+{
+    if (!m_mouseWindow)
+        return;
+    SDL_SetWindowRelativeMouseMode(m_mouseWindow, false);
+    m_mouseWindow = nullptr;
+    if (m_mouseButtons)
+    {
+        m_mouseButtons = 0;
+        Mouse(0, 0, 0);
+    }
+}
+
+bool UaeBridge::HandleMouseEvent(SDL_Event* e)
+{
+    if (!m_mouseWindow)
+        return false;
+
+    switch (e->type)
+    {
+        case SDL_EVENT_MOUSE_MOTION:
+            if (e->motion.xrel != 0 || e->motion.yrel != 0)
+                Mouse((int)e->motion.xrel, (int)e->motion.yrel, m_mouseButtons);
+            return true;
+
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+        {
+            int bit = 0;
+            if (e->button.button == SDL_BUTTON_LEFT)
+                bit = 1;
+            else if (e->button.button == SDL_BUTTON_RIGHT)
+                bit = 2;
+            else if (e->button.button == SDL_BUTTON_MIDDLE && e->button.down)
+            {
+                ReleaseMouse();
+                return true;
+            }
+            if (bit)
+            {
+                m_mouseButtons = e->button.down ? (m_mouseButtons | bit) : (m_mouseButtons & ~bit);
+                Mouse(0, 0, m_mouseButtons);
+            }
+            return true;
+        }
+
+        case SDL_EVENT_MOUSE_WHEEL:
+            return true;
+
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            if (SDL_GetWindowFromID(e->window.windowID) == m_mouseWindow)
+                ReleaseMouse();
+            return false;       // the window manager still wants to see it
+
+        default:
+            return false;
+    }
+}

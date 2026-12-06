@@ -1,0 +1,160 @@
+#pragma once
+
+#include "WindowTree.h"
+#include "FontRenderer.h"
+#include "IconRenderer.h"
+#include "WindowManager.h"
+#include "Singleton.h"
+#include <array>
+
+#define VERSION "0.1.0"
+
+// machines the Amiga menu offers (WinUAE quickstart configurations)
+enum class UaeModel
+{
+    A500,       // OCS, 68000, 512k chip + 512k slow, Kickstart 1.3
+    A500Plus,   // ECS, 68000, 1M chip, Kickstart 2.04
+    A600,       // ECS, 68000, 1M chip, Kickstart 2.05
+    A1200,      // AGA, 68EC020, 2M chip, Kickstart 3.x
+    A4000,      // AGA, 68030, 2M chip + fast, Kickstart 3.x
+    Count
+};
+const char* UaeModelName(UaeModel model);
+
+enum class ThemeColor
+{
+    TitleBar,
+    MenuText,
+    MenuItemText,
+    MenuItemBackground,
+    MenuItemBackgroundSelected,
+    WindowBackground,
+    WindowClientEmpty,
+    LayoutSplit,
+    TabBackground,
+    TabText,
+    TabTextModified,
+    TabTextSelected,
+    TabHighlight,
+    SourceBackground,
+    SourceBackgroundSelected,
+    ScrollBarBackground,
+    ScrollBar,
+    ScrollBarSelected,
+    Cursor,
+    TextHighlight,
+    HighlightLine,
+    HighlightArea,
+    WindowEdgeLight,
+    WindowEdgeDark,
+    WindowEdgeLightSelected,
+    WindowEdgeDarkSelected,
+
+    SearchTitleBack,
+    SearchTextBack,
+    SearchTextBackSelected,
+    SearchTitle,
+    SearchText,
+
+    TextGeneral,
+    TextOperator,
+    TextString,
+    TextLabel,
+    TextComment,
+
+    MAX
+};
+constexpr size_t NumThemeColor = static_cast<size_t>(ThemeColor::MAX);
+
+using OutputWatcherFunc = std::function<bool(const std::string&)>;
+
+struct ThemeProperties
+{
+    bool m_system = false;      // system themes don't get written to properties
+    std::string m_name;
+    std::array<SDL_Color, NumThemeColor> m_colors;
+
+    const SDL_Color &Col(ThemeColor col)
+    {
+        return m_colors[(int)col];
+    }
+    void SetRenderDrawColor(SDL_Renderer *renderer, ThemeColor tc)
+    {
+        auto& c = m_colors[(int)tc];
+        SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
+    }
+};
+
+
+
+class Application : public Singleton<Application>
+{
+public:
+    int Run();
+
+    void Quit() { m_quit = true; }
+
+    void SelectTheme(const char *theme);
+    ThemeProperties& GetThemeProperties() { return *m_activeTheme; }
+
+    bool SendShellCommand(const std::string& command);
+    void AddShellWatcher(OutputWatcherFunc watchFunc);
+    void AddShellWatcherOnce(OutputWatcherFunc watchFunc);
+
+    void ShowLines(bool enable);
+    void ShowBytes(bool enable);
+
+    // Amiga menu
+    void Uae_SetVolume(int volume);
+    void Uae_SetModel(UaeModel model, bool reset);
+    void Uae_SetKickstart(const std::string& path, bool reset);   // empty = built-in AROS
+    void Uae_InsertDisk(int drive, const std::string& path);      // empty = eject
+    void Uae_SetPAL(bool enable);
+    bool IsPAL() { return m_uae_pal; }
+
+protected:
+    void CreateShellProcess();
+    void ProcessShellOutput();
+    void DestroyShellProcess();
+
+    void StartEmulator();
+    void UpdateAmigaMenus();
+
+    void CreateSettings();
+    void CreateMenus();
+    void CreateThemes();
+    void AddCustomEvents();
+    void LoadThemesFromSettings();
+    void SaveThemesToSettings();
+    ThemeProperties* FindTheme(const char* name);
+
+    bool m_quit = false;
+    ThemeProperties* m_activeTheme;
+    std::vector<ThemeProperties*> m_themes;
+
+    SDL_Process* m_shellProcess;
+    SDL_IOStream* m_shellInput;
+    SDL_IOStream* m_shellOutput;
+    std::string m_shellOutputLine;
+
+    WindowMenuItem* m_themeMenu;
+    WindowMenuItem* m_showLinesMenu;
+    WindowMenuItem* m_showBytesMenu;
+
+    WindowMenuItem* m_uaeModelMenu;
+    WindowMenuItem* m_uaeKickstartMenu;
+    WindowMenuItem* m_uaeDf0Menu;
+    WindowMenuItem* m_uaeVolumeMenu;
+    WindowMenuItem* m_uaeVideoStandardMenu;
+
+    UaeModel m_uae_model = UaeModel::A500;
+    std::string m_uae_kickstart;
+    std::string m_uae_df0;
+    int m_uae_vol = 100;
+    bool m_uae_pal = true;
+
+    std::mutex m_watcherLock;
+    std::vector<OutputWatcherFunc> m_watchers;
+    std::vector<OutputWatcherFunc> m_watchersOnce;
+};
+

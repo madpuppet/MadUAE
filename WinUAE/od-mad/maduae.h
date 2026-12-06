@@ -1,0 +1,99 @@
+#pragma once
+//==================================================================================================================================
+// MadUAE <-> embedded WinUAE core.
+//
+// The WinUAE core (UAE.lib) runs on its own thread inside MadUAE.exe, started with maduae_main(). There is no WinUAE window:
+// the core hands every finished frame to the host, plays sound itself through SDL3, and calls the host once per frame so it
+// can run queued commands on the emulator thread (the same split as Mad64U's ViceBridge).
+//
+// Threading: every maduae_* call below except maduae_main() must be made on the emulator thread, i.e. from inside one of the
+// maduae_host_* callbacks. The host queues work from its UI thread and runs it from maduae_host_vsync() or while stopped in
+// maduae_host_debug_hook().
+//==================================================================================================================================
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+//----------------------------------------------------------------------------------------------------------------------------------
+// Implemented by the host (MadUAE's UaeBridge.cpp), called on the emulator thread
+//----------------------------------------------------------------------------------------------------------------------------------
+
+// A finished frame: 32 bit pixels (0xAARRGGBB), width x height, rows pitchBytes apart. The buffer is only valid during the call.
+void maduae_host_frame(const uint32_t* pixels, int width, int height, int pitchBytes);
+
+// Called once per emulated frame (after the frame has been handed over) and regularly while the core is idle (paused,
+// or waiting for a disk/ROM): run queued commands here.
+void maduae_host_vsync(void);
+
+// Called before an instruction is executed while the debug hook is armed (maduae_set_debug_hook). pc is the address of the
+// instruction about to run. The host may block in here (the emulator is stopped) and keep calling maduae_* functions.
+// Return nonzero to keep the hook armed for the next instruction, zero to disarm it (full speed).
+int maduae_host_debug_hook(uint32_t pc);
+
+// WinUAE's log output (UTF-8), one call per write_log.
+void maduae_host_log(const char* text);
+
+//----------------------------------------------------------------------------------------------------------------------------------
+// Implemented by the core
+//----------------------------------------------------------------------------------------------------------------------------------
+
+// Runs the emulator on the calling thread until maduae_quit(). args are WinUAE command line arguments (UTF-8), for example
+// "-s" "kickstart_rom_file=c:\roms\kick13.rom" "-s" "floppy0=c:\disks\game.adf". argv[0] is the program name.
+int maduae_main(int argc, const char** argv);
+
+void maduae_quit(void);
+
+// hard = power cycle (clears memory), otherwise the reset line (Ctrl-Amiga-Amiga)
+void maduae_reset(int hard);
+
+// insert an ADF/ADZ/DMS/IPF... image in DF0..DF3; NULL or "" ejects
+void maduae_insert_disk(int drive, const char* path);
+
+// change a WinUAE configuration option at runtime ("chipset=ecs_agnus", "cpu_speed=max"...) as in a .uae file.
+// Returns nonzero if the option was understood. Some options only take effect after a reset.
+int maduae_set_option(const char* option);
+
+void maduae_set_warp(int enable);
+void maduae_set_volume(int percent);
+void maduae_pause_sound(int pause);
+
+// arm/disarm the per instruction debug hook (maduae_host_debug_hook). Arming costs speed: the core leaves its fast path.
+void maduae_set_debug_hook(int enable);
+
+typedef struct maduae_cpu_state
+{
+    uint32_t d[8];
+    uint32_t a[8];      // a[7] is the active stack pointer
+    uint32_t pc;
+    uint32_t usp;
+    uint32_t isp;
+    uint16_t sr;
+    uint16_t ir;        // opcode being executed (prefetch)
+    int cpuModel;       // 68000, 68020...
+} maduae_cpu_state;
+
+void maduae_get_cpu_state(maduae_cpu_state* state);
+
+// beam position of the chipset
+void maduae_get_beam(int* vpos, int* hpos, int* frameLines);
+
+// read Amiga memory without side effects on custom chip registers (debug read). Returns the bytes read; unmapped memory reads as 0.
+uint32_t maduae_read_memory(uint32_t addr, uint8_t* out, uint32_t len);
+
+// disassemble one instruction at addr into out (UTF-8). Returns the address of the next instruction.
+uint32_t maduae_disassemble(uint32_t addr, char* out, int outLen);
+
+// size of chip RAM in bytes (0 before the machine is configured)
+uint32_t maduae_chip_ram_size(void);
+
+// input: raw Amiga keycode (0x00-0x67, e.g. 0x45 = ESC), joystick bits (0 up, 1 down, 2 left, 3 right, 4 fire, 5 fire 2)
+// for game port 0 (mouse port) or 1 (joystick port), mouse deltas and buttons (bit 0 left, 1 right, 2 middle) on port 0
+void maduae_key(int amigaKeycode, int pressed);
+void maduae_joystick(int port, int bits);
+void maduae_mouse(int dx, int dy, int buttons);
+
+#ifdef __cplusplus
+}
+#endif

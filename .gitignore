@@ -66,3 +66,15 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# MadUAE
+Intermediate/
+.vs/
+release/log.txt
+release/uae_log.txt
+release/uae/
+
+# the SDL3 libraries and the run-time files in release/ are part of the repo, so a clone builds and runs
+!lib/**
+!release/*.dll
+!release/data/**
