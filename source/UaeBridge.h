@@ -72,6 +72,13 @@ struct UaeLineRange
     int m_key = 0;              // the file and line, never 0
 };
 
+// a hard drive: an HDF image, or a host folder mounted as an Amiga volume
+struct UaeHardDrive
+{
+    bool m_folder = false;
+    std::string m_path;         // empty = no drive
+};
+
 struct UaeBreakpoint
 {
     int m_id = 0;
@@ -103,6 +110,8 @@ public:
     // machine control
     void Reset(bool hard);
     void InsertDisk(int drive, const std::string& path);
+    // DH0, DH1... in order (empty paths are skipped). Takes effect at the next hard reset.
+    void SetHardDrives(const std::vector<UaeHardDrive>& drives);
     void SetOption(const std::string& option);      // WinUAE config line, e.g. "chipset=aga"
     void SetWarp(bool enable);
     void SetVolume(int percent);

@@ -58,6 +58,15 @@ void maduae_reset(int hard);
 // insert an ADF/ADZ/DMS/IPF... image in DF0..DF3; NULL or "" ejects
 void maduae_insert_disk(int drive, const char* path);
 
+// hard drives. MadUAE's list replaces the configuration's; it takes effect at the next maduae_reset(1).
+// type: MADUAE_DRIVE_HDF (an image; RDB images are found by their RDSK block, others get WinUAE's default partition
+// geometry) or MADUAE_DRIVE_FOLDER (a host folder as an Amiga volume). device is "DH0", "DH1"...; volume names a folder
+// drive (ignored for images). Lower bootpri boots later (floppies are 5). Returns nonzero if it was added.
+#define MADUAE_DRIVE_HDF 0
+#define MADUAE_DRIVE_FOLDER 1
+void maduae_clear_drives(void);
+int maduae_add_drive(int type, const char* path, const char* device, const char* volume, int readonly, int bootpri);
+
 // change a WinUAE configuration option at runtime ("chipset=ecs_agnus", "cpu_speed=max"...) as in a .uae file.
 // Returns nonzero if the option was understood. Some options only take effect after a reset.
 int maduae_set_option(const char* option);

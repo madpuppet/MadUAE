@@ -19,7 +19,10 @@
 #define SETTING_UAE_VOLUME "uae_volume"              // percent + 1 (0 = not set)
 #define SETTING_UAE_DF0 "uae_df0"                    // disk image in DF0 at start-up
 #define SETTING_UAE_DF1 "uae_df1"                    // disk image in DF1 at start-up (also turns the drive on)
+#define SETTING_UAE_DH0 "uae_dh0"                    // hard drive DH0: "hdf <image path>" or "dir <folder path>"
+#define SETTING_UAE_DH1 "uae_dh1"                    // hard drive DH1, the same
 #define SETTING_UAE_DF2 "uae_df2"                    // disk image in DF2 at start-up (also turns DF1 and DF2 on)
+#define SETTING_UAE_FAST_RAM "uae_fastRam"           // Zorro II fast RAM in MB + 1 (0 = not set, none)
 #define SETTING_UAE_IS_PAL "uae_isPal"               // 1 PAL, 2 NTSC (0 = not set)
 
 class Settings : public Singleton<Settings>

@@ -20,6 +20,8 @@
 #include "xwin.h"
 #include "savestate.h"
 #include "sounddep/sound.h"
+#include "filesys.h"
+#include "zfile.h"
 #include "maduae.h"
 
 //==================================================================================================================================
@@ -433,6 +435,12 @@ void maduae_quit(void)
 
 void maduae_reset(int hard)
 {
+    // the drive list only changes at a power cycle: the reset rebuilds the drives from currprefs (devices_reset)
+    if (hard)
+    {
+        currprefs.mountitems = changed_prefs.mountitems;
+        memcpy(currprefs.mountconfig, changed_prefs.mountconfig, sizeof currprefs.mountconfig);
+    }
     uae_reset(hard ? 1 : 0, 0);
 }
 
@@ -449,6 +457,63 @@ void maduae_insert_disk(int drive, const char* path)
     _tcsncpy(changed_prefs.floppyslots[drive].df, tpath, MAX_DPATH - 1);
     disk_insert(drive, tpath);
     xfree(tpath);
+}
+
+// does the image start with a Rigid Disk Block (a whole partitioned disk) rather than one bare partition?
+static bool IsRdbImage(const TCHAR* path)
+{
+    struct zfile* f = zfile_fopen(path, _T("rb"), ZFD_NORMAL);
+    if (!f)
+        return false;
+    uae_u8 block[512];
+    bool rdb = false;
+    for (int i = 0; i < 16 && !rdb; i++)
+    {
+        if (zfile_fread(block, 1, sizeof block, f) != sizeof block)
+            break;
+        rdb = block[0] == 'R' && block[1] == 'D' && block[2] == 'S' && block[3] == 'K';
+    }
+    zfile_fclose(f);
+    return rdb;
+}
+
+void maduae_clear_drives(void)
+{
+    changed_prefs.mountitems = 0;
+    memset(changed_prefs.mountconfig, 0, sizeof changed_prefs.mountconfig);
+    for (int i = 0; i < MOUNT_CONFIG_SIZE; i++)
+    {
+        changed_prefs.mountconfig[i].configoffset = -1;
+        changed_prefs.mountconfig[i].unitnum = -1;
+    }
+}
+
+int maduae_add_drive(int type, const char* path, const char* device, const char* volume, int readonly, int bootpri)
+{
+    if (!path || !path[0] || !device || !device[0])
+        return 0;
+    TCHAR* tpath = au(path);
+    struct uaedev_config_info ci;
+    bool rdb = type == MADUAE_DRIVE_HDF && IsRdbImage(tpath);
+    uci_set_defaults(&ci, rdb);
+    ci.type = type == MADUAE_DRIVE_FOLDER ? UAEDEV_DIR : UAEDEV_HDF;
+    _tcsncpy(ci.rootdir, tpath, MAX_DPATH - 1);
+    TCHAR* tdev = au(device);
+    _tcsncpy(ci.devname, tdev, MAX_DPATH - 1);
+    xfree(tdev);
+    if (type == MADUAE_DRIVE_FOLDER)
+    {
+        TCHAR* tvol = au(volume && volume[0] ? volume : device);
+        _tcsncpy(ci.volname, tvol, MAX_DPATH - 1);
+        xfree(tvol);
+    }
+    ci.readonly = readonly != 0;
+    ci.bootpri = bootpri;
+    ci.controller_type = HD_CONTROLLER_TYPE_UAE;
+    int ok = add_filesys_config(&changed_prefs, -1, &ci) != NULL;
+    write_log(_T("MadUAE: %s %s %s%s\n"), ok ? _T("mount") : _T("can't mount"), ci.devname, tpath, rdb ? _T(" (RDB)") : _T(""));
+    xfree(tpath);
+    return ok;
 }
 
 int maduae_set_option(const char* option)

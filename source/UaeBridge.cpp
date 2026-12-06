@@ -166,6 +166,27 @@ void UaeBridge::InsertDisk(int drive, const std::string& path)
     SendToEmu([drive, path]() { maduae_insert_disk(drive, path.c_str()); });
 }
 
+void UaeBridge::SetHardDrives(const std::vector<UaeHardDrive>& drives)
+{
+    SendToEmu([drives]()
+        {
+            maduae_clear_drives();
+            for (size_t i = 0; i < drives.size(); i++)
+            {
+                auto& d = drives[i];
+                if (d.m_path.empty())
+                    continue;
+                // a folder's volume is named after it ("Work" for C:\Amiga\Work)
+                std::string device = std::format("DH{}", i);
+                std::string volume = std::filesystem::path(d.m_path).lexically_normal().filename().string();
+                if (volume.empty())
+                    volume = device;
+                // DH0 boots before DH1 (floppies, bootpri 5, still boot first)
+                maduae_add_drive(d.m_folder ? MADUAE_DRIVE_FOLDER : MADUAE_DRIVE_HDF, d.m_path.c_str(), device.c_str(), volume.c_str(), 0, -(int)i);
+            }
+        });
+}
+
 void UaeBridge::SetOption(const std::string& option)
 {
     SendToEmu([option]()

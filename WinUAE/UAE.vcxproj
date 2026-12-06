@@ -220,6 +220,7 @@
     <ClCompile Include="od-mad\mad_graphics.cpp" />
     <ClCompile Include="od-mad\mad_sound.cpp" />
     <ClCompile Include="od-mad\mad_keyboard.cpp" />
+    <ClCompile Include="od-mad\mad_hardfile.cpp" />
     <ClCompile Include="od-generic\keymap.cpp" />
     <ClCompile Include="od-mad\mad_stubs.cpp" />
   </ItemGroup>

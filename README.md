@@ -58,6 +58,14 @@ name.
   games). The file dialog always opens in `data\Roms` next to MadUAE.exe (`release\data\Roms` in a checkout, ignored by
   git), so keep your ROMs there. Kickstart ROMs are copyrighted and not included: use your own dump or Amiga Forever.
 * **Amiga > DF0 / DF1 / DF2**: insert / eject an ADF (also ADZ, DMS, IPF, SCP...).
+* **Amiga > DH0 / DH1**: mount a hard drive image (HDF, with or without an RDB) or a Windows folder as an Amiga drive,
+  or remove it. The drives are remembered and mounted at start-up; changing one hard resets, since AmigaOS only finds
+  drives at boot. DH0 boots first. An image with an RDB keeps its own partition names (MegaAGS.hdf mounts as DH0 and
+  DH1), and WinUAE renames a clashing folder drive (to DH3, say). Images open read / write unless the file is read
+  only. Hard drives need a real Kickstart (most images don't boot on the built-in AROS). MegaAGS boots on the A1200
+  with Kickstart 3.1 and 8 MB of fast RAM.
+* **Amiga > Fast RAM**: none, 1, 2, 4 or 8 MB of Zorro II fast RAM on top of the model's own memory (every model's CPU
+  can address it). Big hard drive installs and WHDLoad need it. Changing it hard resets.
 * **Amiga > Model**: A500, A500+, A600, A1200, A4000 (WinUAE quickstart configurations). Changing it hard resets.
 * **Amiga > Video Standard / Volume / Reset / Hard Reset**.
 * **Windows > Emulator Screen**: the Amiga display. Keys go to the Amiga while it has focus (keys map by position: Home
@@ -177,6 +185,7 @@ in, and control from another thread. `od-mad` is modelled on WinUAE's newer `od-
   `maduae_insert_disk`, `maduae_set_option`, `maduae_read_memory`, `maduae_disassemble`, `maduae_key`, ...
   All of them except `maduae_main` must run on the emulator thread, which is what UaeBridge's command queue is for.
 * `mad_host.cpp`: start-up, paths, logging, the `maduae_*` implementation.
+* `mad_hardfile.cpp`: the host side of HDF images (od-unix's hardfile_host.cpp on Win32 file calls; no physical drives).
 * `mad_graphics.cpp`: a 32 bit draw buffer, frames out through `maduae_host_frame`, no filters, no RTG.
 * `mad_sound.cpp`: od-unix's SDL3 sound backend.
 * `mad_keyboard.cpp`: keymap tables.
@@ -221,7 +230,7 @@ Carried over from Mad64U but not ported:
 
 Core features stubbed in `od-mad/mad_stubs.cpp`:
 
-* Hardfiles (HDF), RTG / Picasso96 graphics cards, JIT, host CD drives, MP3 CD audio, clipboard sharing,
+* RTG / Picasso96 graphics cards, JIT, host CD drives, MP3 CD audio, clipboard sharing,
   serial / parallel / printer / sampler host side, networking (bsdsocket, ethernet), screenshots and video capture,
   graphics filters, drive sounds, archives inside zfile (zip/lha via plugins).
 

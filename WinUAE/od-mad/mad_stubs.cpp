@@ -55,20 +55,6 @@ int tablet_log = 0;
 int key_swap_hack = 0;
 
 //----------------------------------------------------------------------------------------------------------------------------------
-// hardfiles (HDF images): TODO port od-win32/hardfile_win32.cpp's image file part (or od-unix/hardfile_host.cpp)
-//----------------------------------------------------------------------------------------------------------------------------------
-int hdf_open_target(struct hardfiledata*, const TCHAR* name)
-{
-    write_log(_T("MadUAE: hardfiles are not supported yet (%s)\n"), name);
-    return 0;
-}
-void hdf_close_target(struct hardfiledata*) {}
-int hdf_dup_target(struct hardfiledata*, const struct hardfiledata*) { return 0; }
-int hdf_read_target(struct hardfiledata*, void*, uae_u64, int, uae_u32* error) { *error = 1; return 0; }
-int hdf_write_target(struct hardfiledata*, void*, uae_u64, int, uae_u32* error) { *error = 1; return 0; }
-int hdf_resize_target(struct hardfiledata*, uae_u64) { return 0; }
-
-//----------------------------------------------------------------------------------------------------------------------------------
 // host CD drives / internet files / screenshots / video capture
 //----------------------------------------------------------------------------------------------------------------------------------
 bool host_cd_is_device(const TCHAR*) { return false; }

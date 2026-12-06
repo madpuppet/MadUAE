@@ -161,5 +161,6 @@ od-mad/mad_host.cpp
 od-mad/mad_graphics.cpp
 od-mad/mad_sound.cpp
 od-mad/mad_keyboard.cpp
+od-mad/mad_hardfile.cpp
 od-generic/keymap.cpp
 od-mad/mad_stubs.cpp

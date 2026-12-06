@@ -5,6 +5,7 @@
 #include "IconRenderer.h"
 #include "WindowManager.h"
 #include "Singleton.h"
+#include "UaeBridge.h"
 #include <array>
 
 #define VERSION "0.1.0"
@@ -109,7 +110,9 @@ public:
     void Uae_SetModel(UaeModel model, bool reset);
     void Uae_SetKickstart(const std::string& path, bool reset);   // empty = built-in AROS
     void Uae_InsertDisk(int drive, const std::string& path);      // empty = eject
+    void Uae_SetHardDrive(int unit, bool folder, const std::string& path);    // empty path = remove; hard resets
     void Uae_SetPAL(bool enable);
+    void Uae_SetFastRam(int mb);
     bool IsPAL() { return m_uae_pal; }
 
 protected:
@@ -146,14 +149,19 @@ protected:
     WindowMenuItem* m_uaeKickstartMenu;
     static constexpr int c_uaeDrives = 3;           // DF0, DF1, DF2
     WindowMenuItem* m_uaeDfMenu[c_uaeDrives];
+    static constexpr int c_uaeHardDrives = 2;       // DH0, DH1
+    WindowMenuItem* m_uaeDhMenu[c_uaeHardDrives];
     WindowMenuItem* m_uaeVolumeMenu;
     WindowMenuItem* m_uaeVideoStandardMenu;
+    WindowMenuItem* m_uaeFastRamMenu;
 
     UaeModel m_uae_model = UaeModel::A500;
     std::string m_uae_kickstart;
     std::string m_uae_df[c_uaeDrives];
+    UaeHardDrive m_uae_dh[c_uaeHardDrives];
     int m_uae_vol = 100;
     bool m_uae_pal = true;
+    int m_uae_fastRam = 0;                          // Zorro II fast RAM, MB (0 to 8)
 
     std::mutex m_watcherLock;
     std::vector<OutputWatcherFunc> m_watchers;

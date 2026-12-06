@@ -77,6 +77,12 @@ SDL_DialogFileFilter s_diskFilters[] =
     { "All Files", "*" }
 };
 
+SDL_DialogFileFilter s_hardfileFilters[] =
+{
+    { "Hard drive images", "hdf;hdz;vhd;img;hda" },
+    { "All files", "*" }
+};
+
 SDL_DialogFileFilter s_kickstartFilters[] =
 {
     { "Kickstart ROMs", "rom;bin;a500;a1200" },
@@ -171,6 +177,28 @@ void InsertDiskCallback(void* userdata, const char* const* filelist, int filter)
         std::string path = *filelist;
         int drive = (int)(intptr_t)userdata;
         RunOnMainThread([drive, path]() { Application::Instance().Uae_InsertDisk(drive, path); });
+    }
+}
+
+void HardfileCallback(void* userdata, const char* const* filelist, int filter)
+{
+    if (filelist && *filelist)
+    {
+        RememberFileDir(*filelist);
+        std::string path = *filelist;
+        int unit = (int)(intptr_t)userdata;
+        RunOnMainThread([unit, path]() { Application::Instance().Uae_SetHardDrive(unit, false, path); });
+    }
+}
+
+void HardDriveFolderCallback(void* userdata, const char* const* filelist, int filter)
+{
+    if (filelist && *filelist)
+    {
+        std::string path = *filelist;
+        int unit = (int)(intptr_t)userdata;
+        RunOnMainThread([path]() { Settings::Instance().SetString(SETTING_LAST_DIR, path); });
+        RunOnMainThread([unit, path]() { Application::Instance().Uae_SetHardDrive(unit, true, path); });
     }
 }
 
@@ -363,6 +391,31 @@ void Application::CreateMenus()
         m_uaeDfMenu[drive]->m_subMenus.push_back(new WindowMenuItem("Eject", [drive]() { Application::Instance().Uae_InsertDisk(drive, ""); }));
         amigaMenu->m_items.push_back(m_uaeDfMenu[drive]);
     }
+
+    for (int unit = 0; unit < c_uaeHardDrives; unit++)
+    {
+        m_uaeDhMenu[unit] = new WindowMenuItem(std::format("DH{}", unit));
+        auto mountImage = [unit]()
+            {
+                std::string cwd = GetLastFileDir();
+                SDL_ShowOpenFileDialog(HardfileCallback, (void*)(intptr_t)unit, nullptr, s_hardfileFilters, SDL_arraysize(s_hardfileFilters), cwd.c_str(), false);
+            };
+        auto mountFolder = [unit]()
+            {
+                std::string cwd = GetLastFileDir();
+                SDL_ShowOpenFolderDialog(HardDriveFolderCallback, (void*)(intptr_t)unit, nullptr, cwd.c_str(), false);
+            };
+        m_uaeDhMenu[unit]->m_subMenus.push_back(new WindowMenuItem("Hard drive image (HDF)...", mountImage));
+        m_uaeDhMenu[unit]->m_subMenus.push_back(new WindowMenuItem("Folder...", mountFolder));
+        m_uaeDhMenu[unit]->m_subMenus.push_back(new WindowMenuItem("Remove", [unit]() { Application::Instance().Uae_SetHardDrive(unit, false, ""); }));
+        amigaMenu->m_items.push_back(m_uaeDhMenu[unit]);
+    }
+
+    // Zorro II fast RAM: up to 8 MB, which every model's CPU can address. Big hard drive installs (MegaAGS, WHDLoad) need it.
+    m_uaeFastRamMenu = new WindowMenuItem("Fast RAM");
+    for (int mb : { 0, 1, 2, 4, 8 })
+        m_uaeFastRamMenu->m_subMenus.push_back(new WindowMenuItem(mb == 0 ? std::string("None") : std::format("{} MB", mb), [mb]() { Application::Instance().Uae_SetFastRam(mb); }));
+    amigaMenu->m_items.push_back(m_uaeFastRamMenu);
 
     m_uaeVideoStandardMenu = new WindowMenuItem("Video Standard");
     m_uaeVideoStandardMenu->m_subMenus.push_back(new WindowMenuItem("PAL", []() { Application::Instance().Uae_SetPAL(true); }));
@@ -887,9 +940,22 @@ void Application::StartEmulator()
     m_uae_df[0] = settings.GetString(SETTING_UAE_DF0);
     m_uae_df[1] = settings.GetString(SETTING_UAE_DF1);
     m_uae_df[2] = settings.GetString(SETTING_UAE_DF2);
+    static const char* s_dhSettings[c_uaeHardDrives] = { SETTING_UAE_DH0, SETTING_UAE_DH1 };
+    for (int unit = 0; unit < c_uaeHardDrives; unit++)
+    {
+        // "hdf <path>" or "dir <path>"
+        std::string value = settings.GetString(s_dhSettings[unit]);
+        if (value.size() > 4 && value[3] == ' ')
+        {
+            m_uae_dh[unit].m_folder = value.compare(0, 3, "dir") == 0;
+            m_uae_dh[unit].m_path = value.substr(4);
+        }
+    }
     int vol = settings.GetInt(SETTING_UAE_VOLUME);
     m_uae_vol = vol > 0 ? vol - 1 : 100;
     m_uae_pal = settings.GetInt(SETTING_UAE_IS_PAL) != 2;
+    int fastRam = settings.GetInt(SETTING_UAE_FAST_RAM);
+    m_uae_fastRam = fastRam > 0 ? std::clamp(fastRam - 1, 0, 8) : 0;
 
     // the core starts from WinUAE's defaults plus these options (the same lines a .uae config file holds)
     std::vector<std::string> args;
@@ -901,6 +967,7 @@ void Application::StartEmulator()
     option(std::format("quickstart={},0", QuickstartName(m_uae_model)));     // first: it resets the other options
     option(KickstartOption(m_uae_kickstart));
     option(std::format("ntsc={}", m_uae_pal ? "false" : "true"));
+    option(std::format("fastmem_size={}", m_uae_fastRam));
     for (auto& line : FloppyOptions())
         option(line);
     option("use_gui=no");
@@ -912,6 +979,14 @@ void Application::StartEmulator()
 
     UaeBridge::Instance().Start(args);
     UaeBridge::Instance().SetVolume(m_uae_vol);
+
+    // hard drives go in after the core has started, so it boots again with them
+    std::vector<UaeHardDrive> drives(m_uae_dh, m_uae_dh + c_uaeHardDrives);
+    if (std::any_of(drives.begin(), drives.end(), [](const UaeHardDrive& d) { return !d.m_path.empty(); }))
+    {
+        UaeBridge::Instance().SetHardDrives(drives);
+        UaeBridge::Instance().Reset(true);
+    }
     UpdateAmigaMenus();
 }
 
@@ -921,8 +996,17 @@ void Application::UpdateAmigaMenus()
     m_uaeKickstartMenu->m_name = std::format("Kickstart : {}", m_uae_kickstart.empty() ? std::string("AROS (built-in)") : std::filesystem::path(m_uae_kickstart).filename().string());
     for (int drive = 0; drive < c_uaeDrives; drive++)
         m_uaeDfMenu[drive]->m_name = std::format("DF{} : {}", drive, m_uae_df[drive].empty() ? std::string("empty") : std::filesystem::path(m_uae_df[drive]).filename().string());
+    for (int unit = 0; unit < c_uaeHardDrives; unit++)
+    {
+        auto& d = m_uae_dh[unit];
+        std::string name = d.m_path.empty() ? std::string("none") : std::filesystem::path(d.m_path).lexically_normal().filename().string();
+        if (d.m_folder && !d.m_path.empty())
+            name += " (folder)";
+        m_uaeDhMenu[unit]->m_name = std::format("DH{} : {}", unit, name);
+    }
     m_uaeVolumeMenu->m_name = std::format("Volume : {}%", m_uae_vol);
     m_uaeVideoStandardMenu->m_name = std::format("Video Standard : {}", m_uae_pal ? "PAL" : "NTSC");
+    m_uaeFastRamMenu->m_name = m_uae_fastRam ? std::format("Fast RAM : {} MB", m_uae_fastRam) : std::string("Fast RAM : none");
     WindowManager::Instance().LayoutMenu();
 }
 
@@ -943,8 +1027,11 @@ void Application::Uae_SetModel(UaeModel model, bool reset)
     // quickstart picks its own ROM (none here, MadUAE doesn't scan ROMs): put the chosen one back
     bridge.SetOption(KickstartOption(m_uae_kickstart));
     bridge.SetOption(std::format("ntsc={}", m_uae_pal ? "false" : "true"));
+    bridge.SetOption(std::format("fastmem_size={}", m_uae_fastRam));
     for (auto& line : FloppyOptions())
         bridge.SetOption(line);
+    // quickstart clears the hard drive list too
+    bridge.SetHardDrives(std::vector<UaeHardDrive>(m_uae_dh, m_uae_dh + c_uaeHardDrives));
     if (reset)
         bridge.Reset(true);
     Settings::Instance().SetInt(SETTING_UAE_MODEL, (int)model + 1);
@@ -1004,6 +1091,36 @@ void Application::Uae_InsertDisk(int drive, const std::string& path)
     Settings::Instance().SetString(s_dfSettings[drive], path);
     Settings::Instance().Save();
     UpdateAmigaMenus();
+}
+
+void Application::Uae_SetHardDrive(int unit, bool folder, const std::string& path)
+{
+    static const char* s_dhSettings[c_uaeHardDrives] = { SETTING_UAE_DH0, SETTING_UAE_DH1 };
+    if (unit < 0 || unit >= c_uaeHardDrives)
+        return;
+    m_uae_dh[unit].m_folder = folder;
+    m_uae_dh[unit].m_path = path;
+    Settings::Instance().SetString(s_dhSettings[unit], path.empty() ? std::string() : std::string(folder ? "dir " : "hdf ") + path);
+    Settings::Instance().Save();
+    UpdateAmigaMenus();
+
+    // AmigaOS only finds drives at boot
+    auto& bridge = UaeBridge::Instance();
+    bridge.SetHardDrives(std::vector<UaeHardDrive>(m_uae_dh, m_uae_dh + c_uaeHardDrives));
+    bridge.Reset(true);
+    Log(LogGroup::System, "DH{}: {}{}\n", unit, path.empty() ? std::string("removed") : path, folder ? " (folder)" : "");
+}
+
+void Application::Uae_SetFastRam(int mb)
+{
+    m_uae_fastRam = std::clamp(mb, 0, 8);
+    Settings::Instance().SetInt(SETTING_UAE_FAST_RAM, m_uae_fastRam + 1);
+    Settings::Instance().Save();
+    UpdateAmigaMenus();
+    // memory only changes at a hard reset
+    auto& bridge = UaeBridge::Instance();
+    bridge.SetOption(std::format("fastmem_size={}", m_uae_fastRam));
+    bridge.Reset(true);
 }
 
 void Application::Uae_SetPAL(bool enable)
