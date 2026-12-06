@@ -55,6 +55,16 @@ struct UaeWatch
     std::vector<UaeDisasmLine> m_disasm;
 };
 
+// RAM or ROM in the Amiga's address space (maduae_memory_regions)
+struct UaeMemRegion
+{
+    u32 m_start = 0;
+    u32 m_size = 0;
+    int m_flags = 0;            // MADUAE_MEM_RAM / ROM / CHIP
+    std::string m_name;
+    bool operator==(const UaeMemRegion&) const = default;
+};
+
 // a program built from MadUAE's templates reported where it was loaded (support/crt0_*.asm writes MADUAE_NOTIFY_MAGIC and
 // the address of its "MDBG" block to $DFF1FE). Captured on the emulator thread while it holds the program at that point.
 struct UaeProgramInfo
@@ -141,6 +151,8 @@ public:
     void SetWatch(int id, u32 addr, u32 length, int disasmLines);
     // copy the watch out if it changed since 'version'. Returns true if 'out' was updated.
     bool GetWatch(int id, UaeWatch& out, u32& version);
+    // the memory map, captured with the watches while any exist; false (and out untouched) if version is current
+    bool GetMemoryRegions(std::vector<UaeMemRegion>& out, u32& version);
 
     // input (UI thread). Keys are raw Amiga keycodes (see AmigaKeyFromScancode)
     void Key(int amigaKeycode, bool pressed);
@@ -193,6 +205,8 @@ protected:
 
     std::mutex m_watchMutex;
     std::map<int, UaeWatch> m_watches;
+    std::vector<UaeMemRegion> m_memRegions;
+    u32 m_memRegionsVersion = 0;
 
     // emulator thread only
     std::vector<UaeBreakpoint> m_breakpoints;

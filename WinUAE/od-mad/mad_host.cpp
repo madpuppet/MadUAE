@@ -668,6 +668,67 @@ uint32_t maduae_chip_ram_size(void)
     return currprefs.chipmem.size;
 }
 
+int maduae_memory_regions(maduae_mem_region* out, int max)
+{
+    // mem_banks maps every 64K of the address space to a bank; a bank shows up again wherever it's mirrored (chip RAM
+    // below 2MB, Kickstart at $A80000 and $E00000 as well as $F80000, everything above 16MB on a 24 bit CPU), so each
+    // bank is listed once: RAM where it first appears, ROM at its highest copy below 16MB
+    const int maxSeen = 256;
+    addrbank* seen[maxSeen];
+    int seenCount = 0;
+    int count = 0;
+    for (int i = 0; i < MEMORY_BANKS && count < max; i++)
+    {
+        addrbank* b = mem_banks[i];
+        if (!b || !(b->flags & (ABFLAG_RAM | ABFLAG_ROM)) || (b->flags & (ABFLAG_IO | ABFLAG_CIA | ABFLAG_NONE)) || b->sub_banks || !b->allocated_size)
+            continue;
+        bool dup = false;
+        for (int s = 0; s < seenCount && !dup; s++)
+            dup = seen[s] == b;
+        if (dup)
+            continue;
+        if (seenCount < maxSeen)
+            seen[seenCount++] = b;
+
+        int home = i;
+        if (b->flags & ABFLAG_ROM)
+        {
+            // ROM's real home is its highest copy in the 24 bit space (Kickstart at $F80000, not its $A80000 / $E00000
+            // mirrors); step back to the start of that run
+            int top = i > 255 ? i : 255;
+            while (top > i && mem_banks[top] != b)
+                top--;
+            while (top > i && mem_banks[top - 1] == b)
+                top--;
+            home = top;
+            // a 512K ROM fills $F80000-$FFFFFF; a 256K one is mapped twice there, keep the first
+        }
+        int end = home;
+        while (end < MEMORY_BANKS && mem_banks[end] == b)
+            end++;
+        uint64_t run = (uint64_t)(end - home) << 16;
+
+        maduae_mem_region& r = out[count++];
+        r.start = (uint32_t)home << 16;
+        r.size = (uint32_t)(run < b->allocated_size ? run : b->allocated_size);
+        r.flags = (b->flags & ABFLAG_RAM ? MADUAE_MEM_RAM : 0) | (b->flags & ABFLAG_ROM ? MADUAE_MEM_ROM : 0) | (b->flags & ABFLAG_CHIPRAM ? MADUAE_MEM_CHIP : 0);
+        const TCHAR* name = b->name ? b->name : b->label ? b->label : _T("Memory");
+        char* s = ua(name);
+        strncpy(r.name, s, sizeof r.name - 1);
+        r.name[sizeof r.name - 1] = 0;
+        xfree(s);
+    }
+    // lowest address first
+    for (int a = 1; a < count; a++)
+        for (int c = a; c > 0 && out[c].start < out[c - 1].start; c--)
+        {
+            maduae_mem_region t = out[c];
+            out[c] = out[c - 1];
+            out[c - 1] = t;
+        }
+    return count;
+}
+
 //----------------------------------------------------------------------------------------------------------------------------------
 // input
 //----------------------------------------------------------------------------------------------------------------------------------

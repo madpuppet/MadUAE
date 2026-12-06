@@ -4,6 +4,7 @@
 
 #define WINDOW_SCROLLBAR_SIZE 16
 #define WINDOW_SCROLLBAR_MARGIN 2
+#define WINDOW_SCROLLBAR_MIN_BAR 24      // smallest thumb, so it stays visible (and grabbable) over long content
 
 void WindowBase::LayoutScrollbars()
 {
@@ -20,9 +21,9 @@ void WindowBase::LayoutScrollbars()
             m_hsbBackgroundArea.w -= WINDOW_SCROLLBAR_SIZE;
 
         int maxOffset = Max(m_clientContentSize.x - m_clientArea.w, 0);
-        float offsetPercent = (float)m_clientContentOffset.x / (float)maxOffset;
+        float offsetPercent = maxOffset > 0 ? (float)m_clientContentOffset.x / (float)maxOffset : 0.0f;
         int barSize = m_hsbBackgroundArea.w - WINDOW_SCROLLBAR_MARGIN * 2;
-        int visibleBarSize = (int)((float)m_clientArea.w / (float)m_clientContentSize.x * (float)barSize);
+        int visibleBarSize = Min(Max((int)((float)m_clientArea.w / (float)m_clientContentSize.x * (float)barSize), WINDOW_SCROLLBAR_MIN_BAR), barSize);
         int maxBarOffset = barSize - visibleBarSize;
         int barOffset = (int)((float)maxBarOffset * offsetPercent);
         int barStart = m_hsbBackgroundArea.x + WINDOW_SCROLLBAR_MARGIN + barOffset;
@@ -37,9 +38,9 @@ void WindowBase::LayoutScrollbars()
             m_vsbBackgroundArea.h -= WINDOW_SCROLLBAR_SIZE;
 
         int maxOffset = Max(m_clientContentSize.y - m_clientArea.h, 0);
-        float offsetPercent = (float)m_clientContentOffset.y / (float)maxOffset;
+        float offsetPercent = maxOffset > 0 ? (float)m_clientContentOffset.y / (float)maxOffset : 0.0f;
         int barSize = m_vsbBackgroundArea.h - WINDOW_SCROLLBAR_MARGIN * 2;
-        int visibleBarSize = (int)((float)m_clientArea.h / (float)m_clientContentSize.y * (float)barSize);
+        int visibleBarSize = Min(Max((int)((float)m_clientArea.h / (float)m_clientContentSize.y * (float)barSize), WINDOW_SCROLLBAR_MIN_BAR), barSize);
         int maxBarOffset = barSize - visibleBarSize;
         int barOffset = (int)((float)maxBarOffset * offsetPercent);
         int barStart = m_vsbBackgroundArea.y + WINDOW_SCROLLBAR_MARGIN + barOffset;
@@ -87,19 +88,26 @@ void WindowBase::Close()
 
 void WindowBase::UpdateScrollBar(int offset, bool vertical, WindowTree *tree)
 {
+    // the thumb's middle follows the mouse: its travel (track less thumb) maps to the whole scroll range
     if (vertical)
     {
-        float offsetPercent = Clamp((float)(offset - m_vsbBackgroundArea.y) / (float)(m_vsbBackgroundArea.h - WINDOW_SCROLLBAR_MARGIN * 2), 0.0f, 1.0f);
-        int contentOffset = (int)(offsetPercent * m_clientContentSize.y);
-        m_clientContentOffset.y = Clamp(contentOffset - m_clientArea.h / 2, 0, m_clientContentSize.y - m_clientArea.h);
+        int track = m_vsbBackgroundArea.h - WINDOW_SCROLLBAR_MARGIN * 2;
+        int travel = Max(track - m_vsbBarArea.h, 1);
+        int pos = offset - (m_vsbBackgroundArea.y + WINDOW_SCROLLBAR_MARGIN) - m_vsbBarArea.h / 2;
+        float offsetPercent = Clamp((float)pos / (float)travel, 0.0f, 1.0f);
+        int maxOffset = Max(m_clientContentSize.y - m_clientArea.h, 0);
+        m_clientContentOffset.y = (int)(offsetPercent * (float)maxOffset);
         LayoutScrollbars();
         tree->m_dirty = true;
     }
     else
     {
-        float offsetPercent = Clamp((float)(offset - m_hsbBackgroundArea.x) / (float)(m_hsbBackgroundArea.w - WINDOW_SCROLLBAR_MARGIN * 2), 0.0f, 1.0f);
-        int contentOffset = (int)(offsetPercent * m_clientContentSize.x);
-        m_clientContentOffset.x = Clamp(contentOffset - m_clientArea.w / 2, 0, m_clientContentSize.x - m_clientArea.w);
+        int track = m_hsbBackgroundArea.w - WINDOW_SCROLLBAR_MARGIN * 2;
+        int travel = Max(track - m_hsbBarArea.w, 1);
+        int pos = offset - (m_hsbBackgroundArea.x + WINDOW_SCROLLBAR_MARGIN) - m_hsbBarArea.w / 2;
+        float offsetPercent = Clamp((float)pos / (float)travel, 0.0f, 1.0f);
+        int maxOffset = Max(m_clientContentSize.x - m_clientArea.w, 0);
+        m_clientContentOffset.x = (int)(offsetPercent * (float)maxOffset);
         LayoutScrollbars();
         tree->m_dirty = true;
     }

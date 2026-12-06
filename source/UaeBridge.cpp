@@ -551,12 +551,24 @@ bool UaeBridge::GetWatch(int id, UaeWatch& out, u32& version)
     return true;
 }
 
+bool UaeBridge::GetMemoryRegions(std::vector<UaeMemRegion>& out, u32& version)
+{
+    std::lock_guard lock(m_watchMutex);
+    if (m_memRegionsVersion == version)
+        return false;
+    out = m_memRegions;
+    version = m_memRegionsVersion;
+    return true;
+}
+
 void UaeBridge::CaptureWatches()
 {
     // read the requests, capture without holding the lock, then store
     std::vector<std::pair<int, UaeWatch>> requests;
     {
         std::lock_guard lock(m_watchMutex);
+        if (m_watches.empty())
+            return;
         for (auto& [id, w] : m_watches)
         {
             UaeWatch r;
@@ -584,7 +596,23 @@ void UaeBridge::CaptureWatches()
         }
     }
 
+    // the memory map changes with the model, fast RAM and autoconfig at boot
+    maduae_mem_region raw[32];
+    int n = maduae_memory_regions(raw, (int)std::size(raw));
+    std::vector<UaeMemRegion> regions;
+    for (int i = 0; i < n; i++)
+        regions.push_back({ raw[i].start, raw[i].size, raw[i].flags, raw[i].name });
+
     std::lock_guard lock(m_watchMutex);
+    if (regions != m_memRegions)
+    {
+        std::string text = "MadUAE: memory map\n";
+        for (auto& r : regions)
+            text += std::format("  {:08x}-{:08x} {}{}{} {}\n", r.m_start, r.m_start + (r.m_size - 1), r.m_flags & MADUAE_MEM_RAM ? "RAM" : "", r.m_flags & MADUAE_MEM_ROM ? "ROM" : "", r.m_flags & MADUAE_MEM_CHIP ? " chip" : "", r.m_name);
+        maduae_host_log(text.c_str());
+        m_memRegions = std::move(regions);
+        m_memRegionsVersion++;
+    }
     for (auto& [id, w] : requests)
     {
         auto it = m_watches.find(id);

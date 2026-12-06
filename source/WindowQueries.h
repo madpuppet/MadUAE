@@ -69,7 +69,8 @@ enum class WindowHighlightType
     EmuScreenIcon,
     SpriteArea,
     FunctionsWindow,
-    MemoryAddress
+    MemoryAddress,
+    MemViewButton                       // m_id = MemViewType
 };
 
 struct WindowHighlightQuery

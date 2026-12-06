@@ -113,6 +113,7 @@ public:
     void Uae_SetHardDrive(int unit, bool folder, const std::string& path);    // empty path = remove; hard resets
     void Uae_SetPAL(bool enable);
     void Uae_SetFastRam(int mb);
+    void Uae_SetSlowRam(int units);                 // 256K units, -1 = the model's own
     bool IsPAL() { return m_uae_pal; }
 
 protected:
@@ -154,6 +155,7 @@ protected:
     WindowMenuItem* m_uaeVolumeMenu;
     WindowMenuItem* m_uaeVideoStandardMenu;
     WindowMenuItem* m_uaeFastRamMenu;
+    WindowMenuItem* m_uaeSlowRamMenu;
 
     UaeModel m_uae_model = UaeModel::A500;
     std::string m_uae_kickstart;
@@ -162,6 +164,8 @@ protected:
     int m_uae_vol = 100;
     bool m_uae_pal = true;
     int m_uae_fastRam = 0;                          // Zorro II fast RAM, MB (0 to 8)
+    int m_uae_slowRam = -1;                         // slow RAM in 256K units (0 to 6), -1 = the model's own
+    std::string SlowRamOption() const;              // the bogomem_size line, empty for the model's own
 
     std::mutex m_watcherLock;
     std::vector<OutputWatcherFunc> m_watchers;

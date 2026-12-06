@@ -64,6 +64,9 @@ name.
   DH1), and WinUAE renames a clashing folder drive (to DH3, say). Images open read / write unless the file is read
   only. Hard drives need a real Kickstart (most images don't boot on the built-in AROS). MegaAGS boots on the A1200
   with Kickstart 3.1 and 8 MB of fast RAM.
+* **Amiga > Slow RAM**: the model's own (512 KB on the A500, none on the others), none, 512 KB, 1 MB or 1.5 MB of
+  "trapdoor" RAM at $C00000. It shares the chip bus, so it's as slow as chip RAM, but the custom chips can't use it.
+  Some old games need it, a few crash with it. Changing it hard resets.
 * **Amiga > Fast RAM**: none, 1, 2, 4 or 8 MB of Zorro II fast RAM on top of the model's own memory (every model's CPU
   can address it). Big hard drive installs and WHDLoad need it. Changing it hard resets.
 * **Amiga > Model**: A500, A500+, A600, A1200, A4000 (WinUAE quickstart configurations). Changing it hard resets.
@@ -73,7 +76,13 @@ name.
   or Ctrl+M releases it. Ctrl+W toggles warp. The first gamepad drives the joystick port.
   Header buttons: run, pause, single step (Shift: 64 steps), zoom.
 * **Windows > Disassembly**: registers plus a disassembly from the PC. Click a line to toggle a breakpoint. F11 steps.
-* **Windows > Memory View**: the first 2MB (chip RAM), refreshed every frame.
+* **Windows > Memory View**: the Amiga's memory as the core maps it now, one kind at a time: the Chip / Slow / Fast /
+  ROM buttons in its header (or Tab / Shift+Tab) pick which. Each region of that kind gets a title row (name, address
+  range, size), then its bytes with an ASCII column, refreshed every frame. A dim button means this configuration has
+  none of that kind. The custom chip and CIA registers and unmapped space are never read (reading those registers has
+  side effects). Page Up / Page Down, Home / End and the arrow keys scroll; Ctrl+Page Up / Ctrl+Page Down jump between
+  regions. uae_log.txt lists the memory map
+  whenever it changes.
 
 Settings live in `%APPDATA%\Madpuppet\MadUAE\`. The core's log goes to `release\uae_log.txt`, and WinUAE's own data
 folders (Roms, Configurations, ...) go in `release\uae\`.

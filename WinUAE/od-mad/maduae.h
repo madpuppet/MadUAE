@@ -104,6 +104,21 @@ uint32_t maduae_disassemble(uint32_t addr, char* out, int outLen);
 // size of chip RAM in bytes (0 before the machine is configured)
 uint32_t maduae_chip_ram_size(void);
 
+// The RAM and ROM in the Amiga's address space as the core has mapped it now (chip, slow, fast, Zorro III, Kickstart...),
+// lowest address first, mirrors left out. Custom chip, CIA and other I/O areas are never listed: reading them has side
+// effects. Returns the number of regions written.
+#define MADUAE_MEM_RAM 1
+#define MADUAE_MEM_ROM 2
+#define MADUAE_MEM_CHIP 4
+typedef struct maduae_mem_region
+{
+    uint32_t start;
+    uint32_t size;
+    int flags;          // MADUAE_MEM_*
+    char name[64];      // the core's bank name, "Chip memory", "Fast memory", "Kickstart ROM"...
+} maduae_mem_region;
+int maduae_memory_regions(maduae_mem_region* out, int max);
+
 // input: raw Amiga keycode (0x00-0x67, e.g. 0x45 = ESC), joystick bits (0 up, 1 down, 2 left, 3 right, 4 fire, 5 fire 2)
 // for game port 0 (mouse port) or 1 (joystick port), mouse deltas and buttons (bit 0 left, 1 right, 2 middle) on port 0
 void maduae_key(int amigaKeycode, int pressed);

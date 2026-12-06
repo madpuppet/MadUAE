@@ -411,6 +411,17 @@ void Application::CreateMenus()
         amigaMenu->m_items.push_back(m_uaeDhMenu[unit]);
     }
 
+    // slow RAM ("trapdoor" RAM at $C00000): on the chip bus, so as slow as chip RAM, but the custom chips can't reach it.
+    // The A500 model has 512K of it; up to 1.5MB fits below the custom chip area.
+    m_uaeSlowRamMenu = new WindowMenuItem("Slow RAM");
+    m_uaeSlowRamMenu->m_subMenus.push_back(new WindowMenuItem("Model default", []() { Application::Instance().Uae_SetSlowRam(-1); }));
+    for (int units : { 0, 2, 4, 6 })
+    {
+        std::string name = units == 0 ? std::string("None") : units == 2 ? std::string("512 KB") : units == 4 ? std::string("1 MB") : std::string("1.5 MB");
+        m_uaeSlowRamMenu->m_subMenus.push_back(new WindowMenuItem(name, [units]() { Application::Instance().Uae_SetSlowRam(units); }));
+    }
+    amigaMenu->m_items.push_back(m_uaeSlowRamMenu);
+
     // Zorro II fast RAM: up to 8 MB, which every model's CPU can address. Big hard drive installs (MegaAGS, WHDLoad) need it.
     m_uaeFastRamMenu = new WindowMenuItem("Fast RAM");
     for (int mb : { 0, 1, 2, 4, 8 })
@@ -956,6 +967,8 @@ void Application::StartEmulator()
     m_uae_pal = settings.GetInt(SETTING_UAE_IS_PAL) != 2;
     int fastRam = settings.GetInt(SETTING_UAE_FAST_RAM);
     m_uae_fastRam = fastRam > 0 ? std::clamp(fastRam - 1, 0, 8) : 0;
+    int slowRam = settings.GetInt(SETTING_UAE_SLOW_RAM);
+    m_uae_slowRam = slowRam > 0 ? std::clamp(slowRam - 1, 0, 6) : -1;
 
     // the core starts from WinUAE's defaults plus these options (the same lines a .uae config file holds)
     std::vector<std::string> args;
@@ -968,6 +981,8 @@ void Application::StartEmulator()
     option(KickstartOption(m_uae_kickstart));
     option(std::format("ntsc={}", m_uae_pal ? "false" : "true"));
     option(std::format("fastmem_size={}", m_uae_fastRam));
+    if (!SlowRamOption().empty())
+        option(SlowRamOption());
     for (auto& line : FloppyOptions())
         option(line);
     option("use_gui=no");
@@ -1006,6 +1021,11 @@ void Application::UpdateAmigaMenus()
     }
     m_uaeVolumeMenu->m_name = std::format("Volume : {}%", m_uae_vol);
     m_uaeVideoStandardMenu->m_name = std::format("Video Standard : {}", m_uae_pal ? "PAL" : "NTSC");
+    {
+        int units = m_uae_slowRam >= 0 ? m_uae_slowRam : m_uae_model == UaeModel::A500 ? 2 : 0;
+        std::string size = units == 0 ? std::string("none") : units % 4 == 0 ? std::format("{} MB", units / 4) : units == 2 ? std::string("512 KB") : std::format("{} KB", units * 256);
+        m_uaeSlowRamMenu->m_name = std::format("Slow RAM : {}{}", size, m_uae_slowRam < 0 ? " (model)" : "");
+    }
     m_uaeFastRamMenu->m_name = m_uae_fastRam ? std::format("Fast RAM : {} MB", m_uae_fastRam) : std::string("Fast RAM : none");
     WindowManager::Instance().LayoutMenu();
 }
@@ -1028,6 +1048,8 @@ void Application::Uae_SetModel(UaeModel model, bool reset)
     bridge.SetOption(KickstartOption(m_uae_kickstart));
     bridge.SetOption(std::format("ntsc={}", m_uae_pal ? "false" : "true"));
     bridge.SetOption(std::format("fastmem_size={}", m_uae_fastRam));
+    if (!SlowRamOption().empty())
+        bridge.SetOption(SlowRamOption());
     for (auto& line : FloppyOptions())
         bridge.SetOption(line);
     // quickstart clears the hard drive list too
@@ -1109,6 +1131,28 @@ void Application::Uae_SetHardDrive(int unit, bool folder, const std::string& pat
     bridge.SetHardDrives(std::vector<UaeHardDrive>(m_uae_dh, m_uae_dh + c_uaeHardDrives));
     bridge.Reset(true);
     Log(LogGroup::System, "DH{}: {}{}\n", unit, path.empty() ? std::string("removed") : path, folder ? " (folder)" : "");
+}
+
+std::string Application::SlowRamOption() const
+{
+    return m_uae_slowRam >= 0 ? std::format("bogomem_size={}", m_uae_slowRam) : std::string();
+}
+
+void Application::Uae_SetSlowRam(int units)
+{
+    m_uae_slowRam = units < 0 ? -1 : std::clamp(units, 0, 6);
+    Settings::Instance().SetInt(SETTING_UAE_SLOW_RAM, m_uae_slowRam + 1);
+    Settings::Instance().Save();
+    UpdateAmigaMenus();
+    // memory only changes at a hard reset; the model's own amount comes back from its quickstart configuration
+    auto& bridge = UaeBridge::Instance();
+    if (m_uae_slowRam < 0)
+        Uae_SetModel(m_uae_model, true);
+    else
+    {
+        bridge.SetOption(SlowRamOption());
+        bridge.Reset(true);
+    }
 }
 
 void Application::Uae_SetFastRam(int mb)
