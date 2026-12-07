@@ -14,6 +14,7 @@
 #include "BlitterWindow.h"
 #include "DisplayWindow.h"
 #include "SpriteWindow.h"
+#include "SoundWindow.h"
 #include "OutputWindow.h"
 #include "UndoBufferWindow.h"
 #include "SearchWindow.h"
@@ -487,6 +488,12 @@ void Application::CreateMenus()
             WindowManager::Instance().LayoutWindows();
         };
 
+    auto newWindowSound = []()
+        {
+            WindowManager::Instance().AddWindow(new SoundWindow);
+            WindowManager::Instance().LayoutWindows();
+        };
+
     auto newWindowMemView = []()
         {
             WindowManager::Instance().AddWindow(new MemViewWindow);
@@ -560,6 +567,7 @@ void Application::CreateMenus()
     windowMenu->m_items.push_back(new WindowMenuItem("Blitter", newWindowBlitter));
     windowMenu->m_items.push_back(new WindowMenuItem("Display", newWindowDisplay));
     windowMenu->m_items.push_back(new WindowMenuItem("Sprites", newWindowSprites));
+    windowMenu->m_items.push_back(new WindowMenuItem("Sound", newWindowSound));
     windowMenu->m_items.push_back(new WindowMenuItem("Drives", newWindowDrives));
     windowMenu->m_items.push_back(new WindowMenuItem("- - - - - - - - - -", []() {}));
     windowMenu->m_items.push_back(new WindowMenuItem("Toggle Frame Lock", toggleFrameLock));

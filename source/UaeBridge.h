@@ -69,6 +69,14 @@ struct UaeGraphics
     bool m_valid = false;
 };
 
+// Paula's audio channels and the scope samples (captured every frame and when the emulator stops)
+struct UaeAudio
+{
+    maduae_audio_state m_audio = {};
+    u64 m_frame = 0;
+    bool m_valid = false;
+};
+
 struct UaeDisasmLine
 {
     u32 m_addr;
@@ -190,6 +198,8 @@ public:
     UaeState GetState();
     UaeDrives GetDrives();
     UaeGraphics GetGraphics();
+    void GetAudio(UaeAudio& out);
+    void SetAudioMask(int mask);        // bit n set: audio channel n is heard
     void GetDriveActivity(int unit, maduae_drive_activity& out) { maduae_get_drive_activity(unit, &out); }
     void ClearDriveActivity() { maduae_clear_drive_activity(); }
 
@@ -257,6 +267,7 @@ protected:
     UaeState m_state;
     UaeDrives m_drives;
     UaeGraphics m_graphics;
+    UaeAudio m_audio;
 
     std::mutex m_watchMutex;
     std::map<int, UaeWatch> m_watches;

@@ -684,6 +684,20 @@ void UaeBridge::CaptureState()
     m_state = s;
     m_drives = d;
     m_graphics = g;
+    maduae_get_audio_state(&m_audio.m_audio);
+    m_audio.m_frame = m_frameCount;
+    m_audio.m_valid = true;
+}
+
+void UaeBridge::GetAudio(UaeAudio& out)
+{
+    std::lock_guard lock(m_stateMutex);
+    out = m_audio;
+}
+
+void UaeBridge::SetAudioMask(int mask)
+{
+    SendToEmu([mask]() { maduae_set_audio_mask(mask); });
 }
 
 UaeState UaeBridge::GetState()

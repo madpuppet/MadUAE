@@ -12,6 +12,7 @@
 #include "BlitterWindow.h"
 #include "DisplayWindow.h"
 #include "SpriteWindow.h"
+#include "SoundWindow.h"
 #include "SearchWindow.h"
 #include "EmuScreenWindow.h"
 #include "DisAssemblyWindow.h"
@@ -567,7 +568,8 @@ void WindowLayout::LoadLayout(const std::vector<std::string>& layoutTokens, size
                 DriveWindow::CreateFromLayoutTokens(this, layoutTokens, idx) ||
                 BlitterWindow::CreateFromLayoutTokens(this, layoutTokens, idx) ||
                 DisplayWindow::CreateFromLayoutTokens(this, layoutTokens, idx) ||
-                SpriteWindow::CreateFromLayoutTokens(this, layoutTokens, idx);
+                SpriteWindow::CreateFromLayoutTokens(this, layoutTokens, idx) ||
+                SoundWindow::CreateFromLayoutTokens(this, layoutTokens, idx);
             if (!created)
             {
                 Log(LogGroup::System, "Unknown window token: {}", layoutTokens[idx]);

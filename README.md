@@ -103,6 +103,16 @@ name.
   DMA is now.
 * **Windows > Sprites**: each sprite's pointer (as set, and now), position and lines, and a picture of the first sprite
   in its list in its colours.
+* **Windows > Sound**: Paula's four channels. The top line shows the clock (PAL / NTSC), the output rate, the audio DMA
+  bits, the LED filter and ADKCON. Each channel shows:
+  * what it is doing (idle, starting, or playing by DMA or by CPU writes to AUDxDAT), its interrupt, and a level meter.
+  * LC, LEN, PER (as Hz and the nearest note, ProTracker octaves), VOL and DAT, each with who wrote it last. Players
+    set LC / LEN for the next loop as soon as a sample starts, so LC also shows the sample actually playing and how far
+    through it DMA is.
+  * a scope of what the channel puts into the mix, lined up on a rising zero crossing.
+  * the sample in memory with where DMA fetches next.
+  1-4 (or a click on a channel's box) mute / unmute a channel. A muted channel's scope still moves; closing the window
+  unmutes all four.
 * **Windows > Drives**: DF0: (and DF1:-DF3: when connected) and the mounted drives HD0:, HD1: (more when mounted).
   A floppy shows its image (type, density, geometry, and for a plain ADF the volume name, file system and whether it
   boots), the motor, selection, ready, the head's cylinder and side and the AmigaDOS sector passing under it, disk DMA
@@ -267,6 +277,11 @@ commit above):
   folder drive handles (`handle_packet()`) and gets `maduae_filesys_names()` (a mounted unit's DOS device and volume
   names). Hardfile reads and writes are recorded in `od-mad/mad_hardfile.cpp`; the records live in
   `od-mad/mad_host.cpp`.
+* `p08_audio_state.py`: for the Sound window. `audio.cpp` gets `maduae_get_audio_state()` (each channel's registers,
+  pointer, words left, state and DMA / interrupt bits) and `maduae_set_audio_mask()` (WinUAE's channel mask, for
+  muting). Each output sample also goes into a scope ring (next to the `sample_handler` calls), taken before the mask so
+  a muted channel's scope still moves. `audio_getloadpt()` notes LC and LEN whenever DMA reloads its pointer, which is
+  the sample actually playing.
 
 ## Debugger design
 

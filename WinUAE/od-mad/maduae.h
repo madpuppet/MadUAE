@@ -312,6 +312,39 @@ void maduae_get_blitter_state(maduae_blitter_state* out);
 void maduae_host_blit_hook(int end);
 void maduae_set_blit_hook(int on);
 
+// ---- audio (Paula's four channels) ----
+#define MADUAE_AUDIO_SCOPE 2048     // output samples kept per channel
+typedef struct maduae_audio_channel
+{
+    uint32_t lc;            // the sample's start (AUDxLC as Paula has taken it)
+    uint32_t pt;            // where DMA fetches the next word
+    int len;                // AUDxLEN: the sample's length in words
+    int wlen;               // words left before it loops back to lc
+    uint32_t playStart;     // the sample playing: LC and LEN as DMA last started it or looped (players set LC / LEN
+    int playLen;            // for the next loop as soon as a sample starts, so these can differ from lc / len)
+    int per;                // AUDxPER: colour clocks per sample
+    int vol;                // AUDxVOL: 0-64
+    uint16_t dat;           // AUDxDAT: the word playing
+    int state;              // Paula's state machine: 0 idle, 1 / 5 DMA starting, 2 / 3 the high / low byte playing
+    int dma;                // the channel's DMA is on (DMACON AUDxEN and DMAEN)
+    int irq;                // its interrupt is pending (INTREQ AUDx)
+    int attachVol, attachPer;   // ADKCON: it modulates the next channel's volume / period
+    int muted;              // left out of the mix (maduae_set_audio_mask)
+} maduae_audio_channel;
+
+typedef struct maduae_audio_state
+{
+    int pal;                // the PAL clock (3546895 Hz) rather than NTSC (3579545 Hz)
+    int sampleRate;         // the output rate (the scope's sample rate)
+    uint16_t adkcon;
+    int ledFilter;          // the low pass ("LED") filter is on
+    maduae_audio_channel ch[4];
+    uint32_t scopeCount;    // output samples so far; the latest is scope[n][(scopeCount - 1) % MADUAE_AUDIO_SCOPE]
+    int16_t scope[4][MADUAE_AUDIO_SCOPE];   // each channel's part of the mix: sample * volume, -8192..8128
+} maduae_audio_state;
+void maduae_get_audio_state(maduae_audio_state* out);
+void maduae_set_audio_mask(int mask);       // bit n set: channel n is heard
+
 #ifdef __cplusplus
 }
 #endif

@@ -107,6 +107,7 @@
     <ClCompile Include="source\BlitterWindow.cpp" />
     <ClCompile Include="source\DisplayWindow.cpp" />
     <ClCompile Include="source\SpriteWindow.cpp" />
+    <ClCompile Include="source\SoundWindow.cpp" />
     <ClCompile Include="source\DisAssemblyWindow.cpp" />
     <ClCompile Include="source\EmuScreenWindow.cpp" />
     <ClCompile Include="source\FontRenderer.cpp" />
@@ -143,6 +144,7 @@
     <ClInclude Include="source\BlitterWindow.h" />
     <ClInclude Include="source\DisplayWindow.h" />
     <ClInclude Include="source\SpriteWindow.h" />
+    <ClInclude Include="source\SoundWindow.h" />
     <ClInclude Include="source\DisAssemblyWindow.h" />
     <ClInclude Include="source\EmuScreenWindow.h" />
     <ClInclude Include="source\FontRenderer.h" />

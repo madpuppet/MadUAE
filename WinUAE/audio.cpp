@@ -1586,6 +1586,11 @@ static void setirq(int nr, int which)
 	INTREQ_INT(nr + 7, CYCLE_UNIT);
 }
 
+#ifdef MADUAE
+static int maduae_unmuted_sample[AUDIO_CHANNELS_PAULA];
+static uaecptr maduae_play_start[AUDIO_CHANNELS_PAULA];      // the sample playing (audio_getloadpt)
+static int maduae_play_len[AUDIO_CHANNELS_PAULA];
+#endif
 static void newsample(int nr, sample8_t sample)
 {
 	struct audio_channel_data *cdp = audio_channel + nr;
@@ -1596,6 +1601,9 @@ static void newsample(int nr, sample8_t sample)
 #if DEBUG_AUDIO > 2
 	if (debugchannel(nr))
 		write_log(_T("SAMPLE%d: %02x\n"), nr, sample & 0xff);
+#endif
+#ifdef MADUAE
+	maduae_unmuted_sample[nr] = sample;
 #endif
 	if (!(audio_channel_mask & (1 << nr)))
 		sample = 0;
@@ -2068,6 +2076,67 @@ void audio_state_machine (void)
 	events_schedule ();
 }
 
+#ifdef MADUAE
+#include "od-mad/maduae.h"
+
+static uae_u32 maduae_scope_count;
+static uae_s16 maduae_scope[AUDIO_CHANNELS_PAULA][MADUAE_AUDIO_SCOPE];
+
+// each output sample: what each channel puts into the mix, muted or not (sample * volume; with the volume counter
+// emulation on, its filter's output, which is silent while muted)
+static void maduae_audio_scope(void)
+{
+	int slot = maduae_scope_count % MADUAE_AUDIO_SCOPE;
+	for (int i = 0; i < AUDIO_CHANNELS_PAULA; i++) {
+		struct audio_channel_data *cdp = audio_channel + i;
+		int v = currprefs.sound_volcnt ? cdp->data.current_sample : maduae_unmuted_sample[i] * cdp->data.audvol;
+		if (v > 32767)
+			v = 32767;
+		if (v < -32768)
+			v = -32768;
+		maduae_scope[i][slot] = (uae_s16)v;
+	}
+	maduae_scope_count++;
+}
+
+extern "C" void maduae_get_audio_state(maduae_audio_state *s)
+{
+	memset(s, 0, sizeof *s);
+	s->pal = ispal(NULL) ? 1 : 0;
+	s->sampleRate = currprefs.sound_freq;
+	s->adkcon = adkcon;
+	s->ledFilter = led_filter_on ? 1 : 0;
+	for (int i = 0; i < AUDIO_CHANNELS_PAULA; i++) {
+		struct audio_channel_data *cdp = audio_channel + i;
+		maduae_audio_channel *c = &s->ch[i];
+		c->lc = cdp->lc;
+		c->pt = cdp->pt;
+		c->playStart = maduae_play_start[i];
+		c->playLen = maduae_play_len[i];
+		c->len = cdp->len;
+		c->wlen = cdp->wlen;
+		c->per = cdp->per / CYCLE_UNIT;
+		c->vol = cdp->data.audvol;
+		c->dat = cdp->dat;
+		c->state = cdp->state;
+		c->dma = (dmacon & DMA_MASTER) && (dmacon & (DMA_AUD0 << i)) ? 1 : 0;
+		c->irq = isirq(i) ? 1 : 0;
+		c->attachVol = (adkcon >> i) & 1;
+		c->attachPer = (adkcon >> (i + 4)) & 1;
+		c->muted = (audio_channel_mask & (1 << i)) ? 0 : 1;
+	}
+	s->scopeCount = maduae_scope_count;
+	memcpy(s->scope, maduae_scope, sizeof s->scope);
+}
+
+extern "C" void maduae_set_audio_mask(int mask)
+{
+	audio_channel_mask = mask & 15;
+}
+#else
+#define maduae_audio_scope()
+#endif
+
 void audio_reset (void)
 {
 	int i;
@@ -2393,6 +2462,7 @@ static void update_audio_volcnt(int cycles, float evtime, bool nextsmp)
 		cdp->data.last_sample = cdp->data.current_sample;
 		cdp->data.current_sample = (int)out;
 	}
+	maduae_audio_scope();
 	(*sample_handler) ();
 }
 
@@ -2487,6 +2557,7 @@ void update_audio (void)
 						}
 					}
 #endif
+					maduae_audio_scope();
 					(*sample_handler) ();
 #if SOUNDSTUFF > 1
 					if (outputsample == 0)
@@ -2655,6 +2726,10 @@ uaecptr *audio_getpt(int nr)
 uaecptr audio_getloadpt(int nr)
 {
 	struct audio_channel_data *cdp = audio_channel + nr;
+#ifdef MADUAE
+	maduae_play_start[nr] = cdp->lc;
+	maduae_play_len[nr] = cdp->len;
+#endif
 	return cdp->lc;
 }
 
