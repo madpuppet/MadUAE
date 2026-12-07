@@ -58,7 +58,8 @@ void maduae_reset(int hard);
 // insert an ADF/ADZ/DMS/IPF... image in DF0..DF3; NULL or "" ejects
 void maduae_insert_disk(int drive, const char* path);
 
-// hard drives. MadUAE's list replaces the configuration's; it takes effect at the next maduae_reset(1).
+// hard drives. MadUAE's list replaces the configuration's. Called before maduae_main (from the thread that starts it),
+// the drives are there from the first boot; once the core runs, they take effect at the next maduae_reset(1).
 // type: MADUAE_DRIVE_HDF (an image; RDB images are found by their RDSK block, others get WinUAE's default partition
 // geometry) or MADUAE_DRIVE_FOLDER (a host folder as an Amiga volume). device is "DH0", "DH1"...; volume names a folder
 // drive (ignored for images). Lower bootpri boots later (floppies are 5). Returns nonzero if it was added.

@@ -992,16 +992,10 @@ void Application::StartEmulator()
         cmdline += a + " ";
     Log(LogGroup::System, "Starting WinUAE core: {}\n", cmdline);
 
+    // hard drives before the core starts, so the first boot has them (no hard reset in the middle of Kickstart)
+    UaeBridge::Instance().SetHardDrives(std::vector<UaeHardDrive>(m_uae_dh, m_uae_dh + c_uaeHardDrives));
     UaeBridge::Instance().Start(args);
     UaeBridge::Instance().SetVolume(m_uae_vol);
-
-    // hard drives go in after the core has started, so it boots again with them
-    std::vector<UaeHardDrive> drives(m_uae_dh, m_uae_dh + c_uaeHardDrives);
-    if (std::any_of(drives.begin(), drives.end(), [](const UaeHardDrive& d) { return !d.m_path.empty(); }))
-    {
-        UaeBridge::Instance().SetHardDrives(drives);
-        UaeBridge::Instance().Reset(true);
-    }
     UpdateAmigaMenus();
 }
 

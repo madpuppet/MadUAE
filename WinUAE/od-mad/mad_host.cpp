@@ -24,6 +24,9 @@
 #include "zfile.h"
 #include "maduae.h"
 
+#include <string>
+#include <vector>
+
 //==================================================================================================================================
 // paths: everything lives in "uae" next to the exe
 //==================================================================================================================================
@@ -306,8 +309,12 @@ void target_default_options(struct uae_prefs* p, int type)
         p->host_iconified_pause = false;
     }
 }
+static void AddBootDrives(struct uae_prefs* p);
+
 void target_fixup_options(struct uae_prefs* p)
 {
+    AddBootDrives(p);
+
     // MadUAE draws its own window, the core never captures the mouse or goes full screen
     p->gfx_apmode[0].gfx_fullscreen = GFX_WINDOW;
     p->gfx_apmode[1].gfx_fullscreen = GFX_WINDOW;
@@ -318,7 +325,12 @@ int target_cfgfile_load(struct uae_prefs*, const TCHAR*, int, int) { return 0; }
 void target_multipath_modified(struct uae_prefs*) {}
 void target_addtorecent(const TCHAR*, int) {}
 void target_setdefaultstatefilename(const TCHAR*) {}
-void target_run(void) {}
+void target_run(void)
+{
+    // the start-up options are final: drives set from now on wait for a hard reset
+    extern void maduae_boot_drives_done(void);
+    maduae_boot_drives_done();
+}
 void target_restart(void) {}
 void target_quit(void) {}
 void target_reset(void) {}
@@ -421,6 +433,8 @@ int maduae_main(int argc, const char** argv)
         return 1;
     }
     real_main(argc, targv);
+    extern void maduae_boot_drives_reset(void);
+    maduae_boot_drives_reset();      // a later start queues its drives again
 
     for (int i = 0; i < argc; i++)
         xfree(targv[i]);
@@ -477,8 +491,48 @@ static bool IsRdbImage(const TCHAR* path)
     return rdb;
 }
 
+// Drives set before the core starts wait here until the start-up options are read (the first target_fixup_options), so the
+// first boot already has them. Adding them later takes a hard reset in the middle of Kickstart's start-up, and some
+// installs (MegaAGS) then reboot themselves into a software failure.
+struct PendingDrive
+{
+    int type;
+    std::string path, device, volume;
+    int readonly, bootpri;
+};
+static std::vector<PendingDrive> s_bootDrives;
+static bool s_bootDrivesAdded = false;      // the core has its start-up options: drives go into changed_prefs now
+
+static int AddDrive(struct uae_prefs* p, int type, const char* path, const char* device, const char* volume, int readonly, int bootpri);
+
+// start-up runs fixup_prefs several times, and the quickstart option clears the drive list in between: add them to
+// whichever pass finds the list empty, until target_run
+static void AddBootDrives(struct uae_prefs* p)
+{
+    if (s_bootDrivesAdded || p->mountitems)
+        return;
+    for (auto& d : s_bootDrives)
+        AddDrive(p, d.type, d.path.c_str(), d.device.c_str(), d.volume.c_str(), d.readonly, d.bootpri);
+}
+
+void maduae_boot_drives_done(void)
+{
+    s_bootDrivesAdded = true;
+    s_bootDrives.clear();
+}
+
+void maduae_boot_drives_reset(void)
+{
+    s_bootDrivesAdded = false;
+}
+
 void maduae_clear_drives(void)
 {
+    if (!s_bootDrivesAdded)
+    {
+        s_bootDrives.clear();
+        return;
+    }
     changed_prefs.mountitems = 0;
     memset(changed_prefs.mountconfig, 0, sizeof changed_prefs.mountconfig);
     for (int i = 0; i < MOUNT_CONFIG_SIZE; i++)
@@ -492,6 +546,16 @@ int maduae_add_drive(int type, const char* path, const char* device, const char*
 {
     if (!path || !path[0] || !device || !device[0])
         return 0;
+    if (!s_bootDrivesAdded)
+    {
+        s_bootDrives.push_back({ type, path, device, volume ? volume : "", readonly, bootpri });
+        return 1;
+    }
+    return AddDrive(&changed_prefs, type, path, device, volume, readonly, bootpri);
+}
+
+static int AddDrive(struct uae_prefs* p, int type, const char* path, const char* device, const char* volume, int readonly, int bootpri)
+{
     TCHAR* tpath = au(path);
     struct uaedev_config_info ci;
     bool rdb = type == MADUAE_DRIVE_HDF && IsRdbImage(tpath);
@@ -510,7 +574,7 @@ int maduae_add_drive(int type, const char* path, const char* device, const char*
     ci.readonly = readonly != 0;
     ci.bootpri = bootpri;
     ci.controller_type = HD_CONTROLLER_TYPE_UAE;
-    int ok = add_filesys_config(&changed_prefs, -1, &ci) != NULL;
+    int ok = add_filesys_config(p, -1, &ci) != NULL;
     write_log(_T("MadUAE: %s %s %s%s\n"), ok ? _T("mount") : _T("can't mount"), ci.devname, tpath, rdb ? _T(" (RDB)") : _T(""));
     xfree(tpath);
     return ok;
