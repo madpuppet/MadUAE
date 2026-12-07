@@ -27,6 +27,7 @@ protected:
     float m_animTime = 0.0f;
     bool m_warpMode = false;
     bool m_shift = false;
+    bool m_beamKeyDown = false;     // F10 went down as a beam step (its release isn't the Amiga's)
 
     // the Amiga key each held PC key pressed (-1 = none), so the release goes to the same key
     int m_heldKeys[SDL_SCANCODE_COUNT];

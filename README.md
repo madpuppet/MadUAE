@@ -75,7 +75,17 @@ name.
   or F11 = HELP, Windows keys or right Ctrl = Amiga keys). Click the screen to give the mouse to the Amiga; middle click
   or Ctrl+M releases it. Ctrl+W toggles warp. The first gamepad drives the joystick port.
   Header buttons: run, pause, single step (Shift: 64 steps), zoom.
+  While the emulator is stopped the screen shows the frame as far as it has been drawn (the lines below the beam are
+  the previous frame's), and a yellow box marks the pixels the beam is drawing this colour clock, with a line across
+  and down the screen through it. F10 then runs the beam to the next colour clock, Shift+F10 to the same position on
+  the next line, Ctrl+F10 to the same position in the next frame (hold to repeat). While running, F10 is the Amiga's.
 * **Windows > Disassembly**: registers plus a disassembly from the PC. Click a line to toggle a breakpoint. F11 steps.
+* **Windows > Copper**: the copper list the copper is running (from COP1LC, or COP2LC while the copper is in that
+  list), one instruction per row: address, the two words, and MOVE (with the register's name), WAIT or SKIP decoded. The
+  instruction the copper ran last is highlighted, with the beam position it ran at. Click the gutter (or double click a
+  row, or F9 on the selected row) to toggle a copper breakpoint: the emulator stops when the copper runs that
+  instruction. F10 runs the copper one instruction (from stopped or running), F5 continues; Up / Down move the
+  selection. While stopped the view follows the copper.
 * **Windows > Memory View**: the Amiga's memory as the core maps it now, one kind at a time: the Chip / Slow / Fast /
   ROM buttons in its header (or Tab / Shift+Tab) pick which. Each region of that kind gets a title row (name, address
   range, size), then its bytes with an ASCII column, refreshed every frame. A dim button means this configuration has
@@ -214,6 +224,13 @@ commit above):
   instruction debugger entry instead of WinUAE's console debugger.
 * `p03_noop_notify.py`: `custom.cpp` passes CPU writes to `$DFF1FE` to `maduae_custom_noop_write` (the program load
   report, see "Debugging").
+* `p04_copper_hook.py`: `debug.cpp` `record_copper()` calls `maduae_copper_hook()`, so the Copper window learns each
+  copper instruction (WinUAE records them while `debug_copper` is set; MadUAE sets only bit 0, never the console
+  debugger bits). The hook blocks the chipset mid cycle while stopped on a copper breakpoint or step.
+* `p05_beam_pixel.py`: `drawing.cpp` gets `maduae_beam_to_pixel()`, the beam position to frame pixel mapping for the
+  emulator screen's beam marker: WinUAE's light pen mapping turned round, moved right 75 hires pixels (measured: a
+  COLOR00 write at hpos h changes the frame from that pixel on). Measured on an A1200 (AGA); other chipsets may sit a
+  few pixels off.
 
 ## Debugger design
 

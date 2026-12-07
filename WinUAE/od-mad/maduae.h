@@ -42,6 +42,15 @@ void maduae_host_log(const char* text);
 void maduae_host_notify(uint32_t addr);
 #define MADUAE_NOTIFY_MAGIC 0x4d41      // 'MA'
 
+// A copper instruction (MOVE, WAIT or SKIP) while the copper hook is armed (maduae_set_copper_hook): addr is the address of
+// its first word, w1/w2 its words, hpos/vpos the beam. Called after a MOVE has written its register, and when a WAIT or SKIP
+// starts. The host may block in here (the emulator is stopped) as in maduae_host_debug_hook.
+void maduae_host_copper_hook(uint32_t addr, uint16_t w1, uint16_t w2, int hpos, int vpos);
+
+// The beam reached the position maduae_beam_break() asked for. Called from the chipset's event loop (mid instruction);
+// the host may block in here (the emulator is stopped) as in maduae_host_debug_hook.
+void maduae_host_beam_hook(void);
+
 //----------------------------------------------------------------------------------------------------------------------------------
 // Implemented by the core
 //----------------------------------------------------------------------------------------------------------------------------------
@@ -93,8 +102,33 @@ typedef struct maduae_cpu_state
 
 void maduae_get_cpu_state(maduae_cpu_state* state);
 
+// arm/disarm the copper hook (maduae_host_copper_hook). Costs a little speed (WinUAE's copper recording runs too).
+void maduae_set_copper_hook(int enable);
+
+// the copper's list pointers (COP1LC, COP2LC) and the address it is fetching from now
+void maduae_get_copper_state(uint32_t* cop1lc, uint32_t* cop2lc, uint32_t* ip);
+
+// the name of the custom register at $DFF000 + offset ("BPLCON0", "COLOR00"...), into out. Returns 0 if it has none.
+int maduae_custom_reg_name(int offset, char* out, int outLen);
+
 // beam position of the chipset
 void maduae_get_beam(int* vpos, int* hpos, int* frameLines);
+
+// where a beam position shows in the frames maduae_host_frame gets: the pixel box (x, y, w, h) one colour clock of that
+// line covers. Off the frame (blanking) when outside 0..width / 0..height.
+void maduae_beam_to_pixel(int hpos, int vpos, int* x, int* y, int* w, int* h);
+
+// call maduae_host_beam_hook when the beam gets to: MADUAE_BEAM_NEXT_HPOS the next colour clock, MADUAE_BEAM_NEXT_LINE
+// the same position on the next line, MADUAE_BEAM_NEXT_FRAME the same position in the next frame. MADUAE_BEAM_CANCEL
+// cancels a pending one.
+#define MADUAE_BEAM_CANCEL -1
+#define MADUAE_BEAM_NEXT_HPOS 0
+#define MADUAE_BEAM_NEXT_LINE 1
+#define MADUAE_BEAM_NEXT_FRAME 2
+void maduae_beam_break(int mode);
+
+// hand the frame as drawn so far to maduae_host_frame (while stopped mid frame: the lines above the beam are this frame's)
+void maduae_capture_screen(void);
 
 // read Amiga memory without side effects on custom chip registers (debug read). Returns the bytes read; unmapped memory reads as 0.
 uint32_t maduae_read_memory(uint32_t addr, uint8_t* out, uint32_t len);

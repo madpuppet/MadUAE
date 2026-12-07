@@ -124,8 +124,41 @@ void EmuScreenWindow::Paint(SDL_Renderer* renderer, const Recti& dirtyArea)
         }
         SDL_RenderTexture(renderer, m_texture, nullptr, &body);
 
-        // TODO: show the beam position while stopped (Mad64U draws the VIC cycle being drawn). Needs the mapping from
-        // agnus hpos/vpos to the frame's pixels, which depends on the display window the core picked.
+        // while stopped, mark the pixels the beam is drawing this colour clock: a box, with a line across and down
+        // the frame through it so it is easy to find
+        if (bridge.HasStopped() && state.m_valid && state.m_beamW > 0)
+        {
+            float sx = body.w / frameW;
+            float sy = body.h / frameH;
+            SDL_FRect box = { body.x + state.m_beamX * sx, body.y + state.m_beamY * sy, state.m_beamW * sx, state.m_beamH * sy };
+            float cx = box.x + box.w * 0.5f;
+            float cy = box.y + box.h * 0.5f;
+
+            SDL_Rect clip = { (int)body.x, (int)body.y, (int)body.w, (int)body.h };
+            SDL_Rect client = { m_clientArea.x, m_clientArea.y + LINE_HEIGHT, m_clientArea.w, m_clientArea.h - LINE_HEIGHT };
+            SDL_GetRectIntersection(&clip, &client, &clip);
+            SDL_SetRenderClipRect(renderer, &clip);
+            SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+
+            SDL_SetRenderDrawColor(renderer, 255, 255, 0, 110);
+            if (box.y + box.h >= body.y && box.y <= body.y + body.h)
+                SDL_RenderLine(renderer, body.x, cy, body.x + body.w, cy);
+            if (box.x + box.w >= body.x && box.x <= body.x + body.w)
+                SDL_RenderLine(renderer, cx, body.y, cx, body.y + body.h);
+
+            // the box: at least a few pixels across at any zoom, with a dark edge so it shows on any colour
+            float minSize = 6.0f;
+            SDL_FRect outer = box;
+            if (outer.w < minSize) { outer.x -= (minSize - outer.w) * 0.5f; outer.w = minSize; }
+            if (outer.h < minSize) { outer.y -= (minSize - outer.h) * 0.5f; outer.h = minSize; }
+            SDL_FRect edge = { outer.x - 1, outer.y - 1, outer.w + 2, outer.h + 2 };
+            SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+            SDL_RenderRect(renderer, &edge);
+            SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+            SDL_RenderRect(renderer, &outer);
+
+            SDL_SetRenderClipRect(renderer, nullptr);
+        }
 
         m_clientContentSize.x = (int)body.w;
         m_clientContentSize.y = (int)body.h;
@@ -169,6 +202,7 @@ void EmuScreenWindow::Paint(SDL_Renderer* renderer, const Recti& dirtyArea)
             state.m_vpos, state.m_hpos,
             s_zoomText[m_zoom],
             m_warpMode ? " WARP" : "",
+            bridge.HasStopped() ? "  (F10 next hpos, Shift+F10 next line, Ctrl+F10 next frame)" :
             bridge.IsMouseCaptured() ? "  (middle click / Ctrl+M releases the mouse)" : "  (click the screen to use the mouse)");
     }
     fr.RenderText(renderer, text, stateCol, m_clientArea.x + 100, m_clientArea.y, FontType::UI);
@@ -182,6 +216,20 @@ bool EmuScreenWindow::HandleEvent(SDL_Event* e)
         case SDL_EVENT_KEY_UP:
         {
             m_shift = (e->key.mod & SDL_KMOD_SHIFT);
+
+            // F10 steps the beam while stopped: one colour clock, Shift: one line, Ctrl: one frame (to the same position).
+            // While running, F10 is the Amiga's.
+            if (e->key.scancode == SDL_SCANCODE_F10 && (UaeBridge::Instance().HasStopped() || m_beamKeyDown))
+            {
+                m_beamKeyDown = e->type == SDL_EVENT_KEY_DOWN;
+                if (e->type == SDL_EVENT_KEY_DOWN)
+                {
+                    int mode = (e->key.mod & SDL_KMOD_CTRL) ? MADUAE_BEAM_NEXT_FRAME :
+                        (e->key.mod & SDL_KMOD_SHIFT) ? MADUAE_BEAM_NEXT_LINE : MADUAE_BEAM_NEXT_HPOS;
+                    UaeBridge::Instance().BeamStep(mode);
+                }
+                return true;
+            }
 
             // Ctrl+W (warp) and Ctrl+M (release a captured mouse) are MadUAE shortcuts; every other key goes to the Amiga
             if ((e->key.mod & SDL_KMOD_CTRL) && (e->key.scancode == SDL_SCANCODE_W || e->key.scancode == SDL_SCANCODE_M))

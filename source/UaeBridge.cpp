@@ -26,6 +26,16 @@ extern "C" int maduae_host_debug_hook(uint32_t pc)
     return UaeBridge::Instance().OnDebugHook(pc);
 }
 
+extern "C" void maduae_host_copper_hook(uint32_t addr, uint16_t w1, uint16_t w2, int hpos, int vpos)
+{
+    UaeBridge::Instance().OnCopperHook(addr, w1, w2, hpos, vpos);
+}
+
+extern "C" void maduae_host_beam_hook(void)
+{
+    UaeBridge::Instance().OnBeamHook();
+}
+
 extern "C" void maduae_host_notify(uint32_t addr)
 {
     UaeBridge::Instance().OnNotify(addr);
@@ -122,7 +132,8 @@ void UaeBridge::ExecuteUICmds()
 //==================================================================================================================================
 void UaeBridge::OnFrame(const uint32_t* pixels, int width, int height, int pitchBytes)
 {
-    m_frameCount++;
+    if (!m_capturingScreen)
+        m_frameCount++;
 
     u32* copy = new u32[width * height];
     for (int y = 0; y < height; y++)
@@ -371,6 +382,90 @@ int UaeBridge::OnDebugHook(u32 pc)
     return want ? 1 : 0;
 }
 
+//==================================================================================================================================
+// copper debugger
+//==================================================================================================================================
+void UaeBridge::UpdateCopperHook()
+{
+    bool want = m_copperViews > 0 || m_copperStep || !m_copperBreakpoints.empty();
+    if (want != m_copperHookArmed)
+        maduae_set_copper_hook(want ? 1 : 0);
+    m_copperHookArmed = want;
+}
+
+void UaeBridge::SetCopperBreakpoint(u32 addr, bool set)
+{
+    SendToEmu([this, addr, set]()
+        {
+            std::erase(m_copperBreakpoints, addr);
+            if (set)
+                m_copperBreakpoints.push_back(addr);
+            UpdateCopperHook();
+        });
+}
+
+// run (or stop running) until the copper has run one more instruction
+void UaeBridge::CopperStep()
+{
+    SendToEmu([this]()
+        {
+            ResumeFromEmu(0);
+            m_copperStep = true;
+            UpdateCopperHook();
+        });
+}
+
+void UaeBridge::AddCopperView()
+{
+    SendToEmu([this]() { m_copperViews++; UpdateCopperHook(); });
+}
+
+void UaeBridge::RemoveCopperView()
+{
+    SendToEmu([this]() { m_copperViews--; UpdateCopperHook(); });
+}
+
+// called for each copper instruction while the copper hook is armed (the chipset is mid cycle: Stop holds it there)
+void UaeBridge::OnCopperHook(u32 addr, u16 w1, u16 w2, int hpos, int vpos)
+{
+    (void)w1;
+    (void)w2;
+    // the core can report an instruction twice (when it loads and when it finishes)
+    if (addr == m_copAddr && vpos == m_copVpos)
+        return;
+    m_copAddr = addr;
+    m_copHpos = hpos;
+    m_copVpos = vpos;
+
+    bool stop = m_copperStep || std::find(m_copperBreakpoints.begin(), m_copperBreakpoints.end(), addr) != m_copperBreakpoints.end();
+    if (!stop)
+        return;
+    m_copperStep = false;
+    UpdateCopperHook();
+    maduae_cpu_state cpu;
+    maduae_get_cpu_state(&cpu);
+    m_copStopped = true;
+    Stop(cpu.pc, nullptr);
+    m_copStopped = false;
+}
+
+void UaeBridge::BeamStep(int mode)
+{
+    SendToEmu([this, mode]()
+        {
+            ResumeFromEmu(0);
+            maduae_beam_break(mode);
+        });
+}
+
+// the beam got where BeamStep asked (from the chipset's event loop)
+void UaeBridge::OnBeamHook()
+{
+    maduae_cpu_state cpu;
+    maduae_get_cpu_state(&cpu);
+    Stop(cpu.pc, nullptr);
+}
+
 // hold the emulator at pc until the UI says Continue / SingleStep
 void UaeBridge::Stop(u32 pc, const UaeBreakpoint* bp)
 {
@@ -383,6 +478,11 @@ void UaeBridge::Stop(u32 pc, const UaeBreakpoint* bp)
 
     CaptureState();
     CaptureWatches();
+
+    // show the frame as far as it has been drawn
+    m_capturingScreen = true;
+    maduae_capture_screen();
+    m_capturingScreen = false;
 
     int fileID = bp ? bp->m_fileID : 0;
     SendToUI([this, fileID, pc]()
@@ -486,6 +586,12 @@ void UaeBridge::WaitWhileStopped()
 
 void UaeBridge::ResumeFromEmu(int steps)
 {
+    maduae_beam_break(MADUAE_BEAM_CANCEL);
+    if (m_copperStep)
+    {
+        m_copperStep = false;
+        UpdateCopperHook();
+    }
     m_stepsLeft = steps;
     m_lineStep = 0;
     m_pauseRequested = false;
@@ -501,7 +607,13 @@ void UaeBridge::CaptureState()
     UaeState s;
     maduae_get_cpu_state(&s.m_cpu);
     maduae_get_beam(&s.m_vpos, &s.m_hpos, &s.m_frameLines);
+    maduae_beam_to_pixel(s.m_hpos, s.m_vpos, &s.m_beamX, &s.m_beamY, &s.m_beamW, &s.m_beamH);
     s.m_frame = m_frameCount;
+    maduae_get_copper_state(&s.m_cop1lc, &s.m_cop2lc, &s.m_copIp);
+    s.m_copAddr = m_copperHookArmed ? m_copAddr : 0;
+    s.m_copHpos = m_copHpos;
+    s.m_copVpos = m_copVpos;
+    s.m_copStopped = m_copStopped;
     s.m_valid = true;
 
     std::lock_guard lock(m_stateMutex);

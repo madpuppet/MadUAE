@@ -22,6 +22,9 @@
 #include "sounddep/sound.h"
 #include "filesys.h"
 #include "zfile.h"
+#include "identify.h"
+#include "events.h"
+#include "drawing.h"
 #include "maduae.h"
 
 #include <string>
@@ -694,6 +697,125 @@ void maduae_get_cpu_state(maduae_cpu_state* s)
     s->sr = regs.sr;
     s->ir = regs.ir;
     s->cpuModel = currprefs.cpu_model;
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------
+// copper hook: WinUAE records each copper instruction (debug.cpp record_copper) while debug_copper is set; patch p04 passes
+// them to maduae_copper_hook().
+//----------------------------------------------------------------------------------------------------------------------------------
+static volatile bool s_copperHookArmed;
+
+void maduae_set_copper_hook(int enable)
+{
+    s_copperHookArmed = enable != 0;
+    // bit 0 only: records, no console debugger (bits 1 and 2 enter WinUAE's own debugger)
+    if (enable)
+        debug_copper |= 1;
+    else
+        debug_copper = 0;
+}
+
+void maduae_copper_hook(uaecptr addr, uae_u16 w1, uae_u16 w2, int hpos, int vpos)
+{
+    if (!s_copperHookArmed)
+        return;
+    // the core reports either word of the instruction (or the old one for a COPJMP strobe): find its first word
+    uaecptr start;
+    if (get_word_debug(addr) == w1 && get_word_debug(addr + 2) == w2)
+        start = addr;
+    else if (get_word_debug(addr - 2) == w1 && get_word_debug(addr) == w2)
+        start = addr - 2;
+    else
+        return;
+    maduae_host_copper_hook(start, w1, w2, hpos, vpos);
+}
+
+void maduae_get_copper_state(uint32_t* cop1, uint32_t* cop2, uint32_t* ip)
+{
+    *cop1 = get_copper_address(1);
+    *cop2 = get_copper_address(2);
+    *ip = get_copper_address(-1);
+}
+
+int maduae_custom_reg_name(int offset, char* out, int outLen)
+{
+    out[0] = 0;
+    uae_u32 adr = 0xdff000 + (offset & 0x1fe);
+    for (int i = 0; custd[i].name; i++)
+    {
+        if (custd[i].adr == adr)
+        {
+            int n = 0;
+            for (const TCHAR* c = custd[i].name; *c && n < outLen - 1; c++)
+                out[n++] = (char)*c;
+            out[n] = 0;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------
+// beam stepping: a chipset event (counted in colour clocks) fires at the target; a frame step re-arms itself until it
+// gets there, as line and frame lengths vary.
+//----------------------------------------------------------------------------------------------------------------------------------
+static uae_u32 s_beamVsync;     // vsync_counter of the target frame
+static int s_beamVpos, s_beamHpos;
+
+static void BeamEvent(uae_u32)
+{
+    int cycles = 0;
+    if (vsync_counter < s_beamVsync)
+    {
+        // about the start of the next frame (the beam can be past maxvpos until vsync: keep going a line at a time)
+        cycles = (maxvpos - 1 - vpos) * maxhpos + (maxhpos - agnus_hpos);
+        if (cycles <= 0)
+            cycles = maxhpos;
+    }
+    else if (vsync_counter == s_beamVsync && vpos < s_beamVpos - 2)
+        cycles = (s_beamVpos - 2 - vpos) * maxhpos;     // close in a line at a time...
+    else if (vsync_counter == s_beamVsync && (vpos < s_beamVpos || (vpos == s_beamVpos && agnus_hpos < s_beamHpos)))
+        cycles = 1;     // ...then a colour clock at a time (vpos doesn't change exactly at hpos 0)
+    if (cycles > 0)
+    {
+        event2_newevent_x_replace(cycles, 0, BeamEvent);
+        return;
+    }
+    maduae_host_beam_hook();
+}
+
+static void BeamHit(uae_u32)
+{
+    maduae_host_beam_hook();
+}
+
+void maduae_beam_break(int mode)
+{
+    event2_newevent_x_remove(BeamEvent);
+    event2_newevent_x_remove(BeamHit);
+    switch (mode)
+    {
+    case MADUAE_BEAM_NEXT_HPOS:
+        event2_newevent_x_replace(1, 0, BeamHit);
+        break;
+    case MADUAE_BEAM_NEXT_LINE:
+        event2_newevent_x_replace(maxhpos, 0, BeamHit);
+        break;
+    case MADUAE_BEAM_NEXT_FRAME:
+        s_beamVsync = vsync_counter + 1;
+        s_beamVpos = vpos;
+        s_beamHpos = agnus_hpos;
+        event2_newevent_x_replace(maxhpos, 0, BeamEvent);
+        break;
+    default:
+        break;
+    }
+}
+
+void maduae_capture_screen(void)
+{
+    draw_denise_line_queue_flush();
+    show_screen(0, 0);
 }
 
 void maduae_get_beam(int* vp, int* hp, int* frameLines)

@@ -9,6 +9,7 @@
 #include "LogManager.h"
 #include "ProjectListWindow.h"
 #include "MemViewWindow.h"
+#include "CopperWindow.h"
 #include "OutputWindow.h"
 #include "UndoBufferWindow.h"
 #include "SearchWindow.h"
@@ -452,6 +453,12 @@ void Application::CreateMenus()
             WindowManager::Instance().LayoutWindows();
         };
 
+    auto newWindowCopper = []()
+        {
+            WindowManager::Instance().AddWindow(new CopperWindow);
+            WindowManager::Instance().LayoutWindows();
+        };
+
     auto newWindowMemView = []()
         {
             WindowManager::Instance().AddWindow(new MemViewWindow);
@@ -521,6 +528,7 @@ void Application::CreateMenus()
     windowMenu->m_items.push_back(new WindowMenuItem("Emulator Screen", newWindowEmuScreen));
     windowMenu->m_items.push_back(new WindowMenuItem("Memory View", newWindowMemView));
     windowMenu->m_items.push_back(new WindowMenuItem("Disassembly", newWindowDisassembly));
+    windowMenu->m_items.push_back(new WindowMenuItem("Copper", newWindowCopper));
     windowMenu->m_items.push_back(new WindowMenuItem("- - - - - - - - - -", []() {}));
     windowMenu->m_items.push_back(new WindowMenuItem("Toggle Frame Lock", toggleFrameLock));
     windowMenu->m_items.push_back(new WindowMenuItem("Save Window Layout", []() { WindowManager::Instance().SaveWindowLayout(); Settings::Instance().Save(); }));

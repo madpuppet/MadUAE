@@ -34,7 +34,18 @@ struct UaeState
     int m_vpos = 0;             // beam position when the state was captured
     int m_hpos = 0;
     int m_frameLines = 0;
+    int m_beamX = 0;            // where the beam position shows in the frame: the pixels one colour clock covers
+    int m_beamY = 0;
+    int m_beamW = 0;
+    int m_beamH = 0;
     u64 m_frame = 0;            // frames emulated
+    u32 m_cop1lc = 0;           // copper list pointers
+    u32 m_cop2lc = 0;
+    u32 m_copIp = 0;            // where the copper is fetching from
+    u32 m_copAddr = 0;          // the copper instruction run last (copper hook armed), 0 = none yet
+    int m_copHpos = 0;          // and the beam when it ran
+    int m_copVpos = 0;
+    bool m_copStopped = false;  // the emulator stopped on that copper instruction (breakpoint or copper step)
     bool m_valid = false;       // false until the core has run
 };
 
@@ -133,6 +144,15 @@ public:
     void MultiStep();           // 64 instructions
     bool HasStopped() { return m_stopped; }
     int SetBreakpoint(int fileID, int lineID, u32 addr, bool oneShot);
+    // copper debugging: breakpoints on copper instructions (the address of the first word), stepping one copper
+    // instruction. A copper view keeps the copper hook armed so the state says which instruction the copper is on.
+    void SetCopperBreakpoint(u32 addr, bool set);
+    void CopperStep();
+    // run until the beam gets to the next colour clock / the same position on the next line / in the next frame
+    // (MADUAE_BEAM_NEXT_*)
+    void BeamStep(int mode);
+    void AddCopperView();
+    void RemoveCopperView();
     void ClearBreakpoint(int breakpointID);
     void SetActiveFileID(int fileID) { m_activeFileID = fileID; }
     int GetActiveFileID() { return m_activeFileID; }
@@ -171,11 +191,14 @@ public:
     void OnFrame(const uint32_t* pixels, int width, int height, int pitchBytes);
     void OnVsync();
     int OnDebugHook(u32 pc);
+    void OnCopperHook(u32 addr, u16 w1, u16 w2, int hpos, int vpos);
+    void OnBeamHook();
     void ResumeFromEmu(int steps);      // run on, stopping again after 'steps' instructions (0 = run free)
     void OnNotify(u32 infoAddr);
 
 protected:
     void UpdateDebugHook();
+    void UpdateCopperHook();
     bool WantDebugHook() const;
     int LineKeyAt(u32 pc) const;
     bool LineStepDone(u32 pc);
@@ -218,9 +241,18 @@ protected:
     u32 m_lineStepSP = 0;       // a7 when it started
     u16 m_lineStepS = 0;        // and the supervisor bit
     bool m_hookArmed = false;
+    std::vector<u32> m_copperBreakpoints;
+    bool m_copperStep = false;
+    int m_copperViews = 0;
+    bool m_copperHookArmed = false;
+    u32 m_copAddr = 0;
+    int m_copHpos = 0;
+    int m_copVpos = 0;
+    bool m_copStopped = false;
     bool m_notifyPending = false;
     u32 m_notifyAddr = 0;
     u64 m_frameCount = 0;
+    bool m_capturingScreen = false;     // OnFrame is the frame drawn so far (a stop), not a new frame
 
     // gamepads -> Amiga joystick port (port 1)
     std::vector<SDL_Gamepad*> m_gamepads;

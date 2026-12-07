@@ -8588,6 +8588,17 @@ void denise_store_restore_registers_queue(bool store, uae_u32 linecnt)
 	}
 }
 
+#ifdef MADUAE
+extern "C" void maduae_beam_to_pixel(int hpos, int vpos, int *x, int *y, int *w, int *h)
+{
+	int shift = 1 + currprefs.gfx_resolution;
+	*x = ((4 * hpos - 41) << shift) / 4 - visible_left_border;
+	*w = 1 << shift;
+	*y = (vpos - minfirstline) << linedbl;
+	*h = 1 << linedbl;
+}
+#endif
+
 void draw_denise_line_queue_flush(void)
 {
 	if (multithread_denise_active()) {

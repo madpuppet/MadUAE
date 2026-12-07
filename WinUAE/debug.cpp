@@ -3356,6 +3356,10 @@ void record_copper_blitwait (uaecptr addr, int hpos, int vpos)
 
 void record_copper (uaecptr addr, uaecptr nextaddr, uae_u16 word1, uae_u16 word2, int hpos, int vpos)
 {
+#ifdef MADUAE
+	extern void maduae_copper_hook(uaecptr, uae_u16, uae_u16, int, int);
+	maduae_copper_hook(addr, word1, word2, hpos, vpos);
+#endif
 	int t = nr_cop_records[curr_cop_set];
 	if (!cop_record[0]) {
 		init_record_copper();
