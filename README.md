@@ -86,6 +86,23 @@ name.
   row, or F9 on the selected row) to toggle a copper breakpoint: the emulator stops when the copper runs that
   instruction. F10 runs the copper one instruction (from stopped or running), F5 continues; Up / Down move the
   selection. While stopped the view follows the copper.
+* **Windows > Blitter**: busy or idle, the latest blits (when, size, channels, minterm, destination, whether the CPU
+  or the copper started it), and the selected blit decoded: channels, shifts, the minterm as a formula, fill or line
+  mode (octant), size, masks, and each channel's start / current pointer, modulo and data register. Under that each
+  channel's memory is drawn as a bitmap (A red, B green, C blue, D white; A's masked bits dim; a descending blit drawn
+  as the memory lies). A cycle exact blit in progress tints the lines done and boxes the word being done. A line shows
+  the bitplane around its start, the start pixel yellow.
+  F10 runs to the next blit start, Shift+F10 to the next blit end (stopped at the start the sources are what will be
+  blitted and D what is there before; at the end D is the result). F9 (or a click on the "break when a blit starts"
+  row) toggles a breakpoint that stops the emulator each time a blit starts, until it is cleared or the window closed.
+  F5 continues. Up / Down (or a click in the list)
+  pick an older / newer blit, Home goes back to the latest. Running, the pictures show memory as it was at the last
+  frame.
+* **Windows > Display**: DMACON, BPLCON0-4, DIWSTRT / DIWSTOP (/ DIWHIGH), DDFSTRT / DDFSTOP, the modulos and FMODE,
+  decoded, each with who wrote it last (the CPU's PC or the copper instruction); the bitplane pointers as set and where
+  DMA is now.
+* **Windows > Sprites**: each sprite's pointer (as set, and now), position and lines, and a picture of the first sprite
+  in its list in its colours.
 * **Windows > Drives**: DF0: (and DF1:-DF3: when connected) and the mounted drives HD0:, HD1: (more when mounted).
   A floppy shows its image (type, density, geometry, and for a plain ADF the volume name, file system and whether it
   boots), the motor, selection, ready, the head's cylinder and side and the AmigaDOS sector passing under it, disk DMA
@@ -240,6 +257,10 @@ commit above):
   emulator screen's beam marker: WinUAE's light pen mapping turned round, moved right 75 hires pixels (measured: a
   COLOR00 write at hpos h changes the frame from that pixel on). Measured on an A1200 (AGA); other chipsets may sit a
   few pixels off.
+* `p07_graphics_blitter.py`: for the Blitter, Display and Sprites windows. `custom.cpp` gets `maduae_get_gfx_state()` (the bitplane, sprite
+  and colour registers, and WinUAE's record of the last value written to each custom register and by whom).
+  `blitter.cpp` records each blit as it starts (`do_blitter()`) and finishes (`blitter_done_all()`), and calls
+  `maduae_host_blit_hook()` there while F10 / Shift+F10 wait for one.
 * `p06_drive_status.py`: for the Drives window. `disk.cpp` gets `maduae_get_floppy_state()` (a drive's state, the
   AmigaDOS sector under the head worked out from the MFM position) and records each disk DMA when it ends
   (`disk_dmafinished()`: the track, and the sectors the words read passed over). `filesys.cpp` records each packet a

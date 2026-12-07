@@ -249,6 +249,69 @@ typedef struct maduae_hd_config
 // mounted drive n as the running machine has it; returns 0 if there is none
 int maduae_get_hd_config(int n, maduae_hd_config* out);
 
+//----------------------------------------------------------------------------------------------------------------------------------
+// display and blitter (the Graphics window, p07 patch)
+//----------------------------------------------------------------------------------------------------------------------------------
+typedef struct maduae_sprite_state
+{
+    uint32_t pt;            // the sprite DMA pointer now
+    uint16_t pos, ctl;      // SPRxPOS / SPRxCTL as the chip has them
+    int vstart, vstop;      // the lines the sprite shows on
+    int dmaState;           // sprite DMA: 0 off / waiting, else fetching data
+} maduae_sprite_state;
+
+typedef struct maduae_gfx_state
+{
+    int aga;                // AGA chipset (the colour table is 24 bit, 256 entries)
+    uint16_t dmacon;
+    uint16_t bplcon0, bplcon1, bplcon2, bplcon3, bplcon4;
+    int16_t bpl1mod, bpl2mod;
+    uint32_t bplpt[8];      // the bitplane DMA pointers now
+    int diwstrt, diwstop, diwhigh;
+    uint16_t ddfstrt, ddfstop;
+    uint16_t fmode;
+    maduae_sprite_state sprites[8];
+    uint32_t colors[256];   // 0xRRGGBB (OCS/ECS: the 32 registers, scaled up)
+    uint16_t regs[256];     // the last value written to each custom register, by offset / 2 ($DFF000 + 2n)
+    uint32_t writer[256];   // and who wrote it: the CPU's PC, or the copper instruction's address | 1
+} maduae_gfx_state;
+void maduae_get_gfx_state(maduae_gfx_state* out);
+
+#define MADUAE_BLIT_HISTORY 64
+typedef struct maduae_blit
+{
+    uint32_t seq;           // 1, 2, 3... blits started; 0 = empty slot
+    uint32_t frame;         // maduae_frame_counter() when it started
+    int vpos, hpos;
+    int copper;             // started by the copper (pc is its instruction) rather than the CPU
+    uint32_t pc;
+    uint16_t bltcon0, bltcon1;
+    uint16_t afwm, alwm;
+    uint32_t apt, bpt, cpt, dpt;    // the pointers it started with
+    int16_t amod, bmod, cmod, dmod;
+    uint16_t adat, bdat, cdat;      // the data registers it started with (the constant for a channel that's off)
+    int width, height;              // words, lines
+    int done;                       // finished, and when
+    uint32_t endFrame;
+    int endVpos, endHpos;
+} maduae_blit;
+
+typedef struct maduae_blitter_state
+{
+    int busy;               // a blit is running (or waiting for blitter DMA)
+    int cycleExact;         // the blitter runs cycle by cycle (else each blit is done in one go when its time is up)
+    int hcounter, vcounter; // how far the running blit is (cycle exact only): word in the line, line
+    uint32_t apt, bpt, cpt, dpt;    // the pointers now
+    uint32_t count;         // blits started so far; blit seq lives in blits[(seq - 1) % MADUAE_BLIT_HISTORY]
+    maduae_blit blits[MADUAE_BLIT_HISTORY];
+} maduae_blitter_state;
+void maduae_get_blitter_state(maduae_blitter_state* out);
+
+// Called on the emulator thread when a blit starts (end 0) or finishes (end 1), while the hook is armed. The host may
+// block in here (the emulator is stopped mid cycle).
+void maduae_host_blit_hook(int end);
+void maduae_set_blit_hook(int on);
+
 #ifdef __cplusplus
 }
 #endif

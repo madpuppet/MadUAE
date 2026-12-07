@@ -452,6 +452,79 @@ static void blitter_end(void)
 #endif
 }
 
+#ifdef MADUAE
+#include "od-mad/maduae.h"
+
+static maduae_blit maduae_blits[MADUAE_BLIT_HISTORY];
+static uae_u32 maduae_blit_count;
+static int maduae_blit_hook_on;
+
+extern "C" void maduae_set_blit_hook(int on)
+{
+	maduae_blit_hook_on = on;
+}
+
+static void maduae_blit_started(int copper, uaecptr pc)
+{
+	maduae_blit *b = &maduae_blits[maduae_blit_count % MADUAE_BLIT_HISTORY];
+	memset(b, 0, sizeof *b);
+	b->seq = ++maduae_blit_count;
+	b->frame = vsync_counter;
+	b->vpos = vpos;
+	b->hpos = agnus_hpos;
+	b->copper = copper != 0;
+	b->pc = pc;
+	b->bltcon0 = blt_info.bltcon0;
+	b->bltcon1 = blt_info.bltcon1;
+	b->afwm = blt_info.bltafwm;
+	b->alwm = blt_info.bltalwm;
+	b->apt = blt_info.bltapt;
+	b->bpt = blt_info.bltbpt;
+	b->cpt = blt_info.bltcpt;
+	b->dpt = blt_info.bltdpt;
+	b->amod = blt_info.bltamod;
+	b->bmod = blt_info.bltbmod;
+	b->cmod = blt_info.bltcmod;
+	b->dmod = blt_info.bltdmod;
+	b->adat = blt_info.bltadat;
+	b->bdat = blt_info.bltbdat;
+	b->cdat = blt_info.bltcdat;
+	b->width = blt_info.hblitsize;
+	b->height = blt_info.vblitsize;
+	if (maduae_blit_hook_on)
+		maduae_host_blit_hook(0);
+}
+
+static void maduae_blit_finished(void)
+{
+	if (!maduae_blit_count)
+		return;
+	maduae_blit *b = &maduae_blits[(maduae_blit_count - 1) % MADUAE_BLIT_HISTORY];
+	if (b->done)
+		return;
+	b->done = 1;
+	b->endFrame = vsync_counter;
+	b->endVpos = vpos;
+	b->endHpos = agnus_hpos;
+	if (maduae_blit_hook_on)
+		maduae_host_blit_hook(1);
+}
+
+extern "C" void maduae_get_blitter_state(maduae_blitter_state *s)
+{
+	s->busy = blt_info.blit_main || blt_info.blit_pending;
+	s->cycleExact = blitter_cycle_exact && !immediate_blits;
+	s->hcounter = blitter_hcounter;
+	s->vcounter = blitter_vcounter;
+	s->apt = blt_info.bltapt;
+	s->bpt = blt_info.bltbpt;
+	s->cpt = blt_info.bltcpt;
+	s->dpt = blt_info.bltdpt;
+	s->count = maduae_blit_count;
+	memcpy(s->blits, maduae_blits, sizeof s->blits);
+}
+#endif
+
 static void blitter_done_all(bool all)
 {
 	blt_info.blit_main = 0;
@@ -462,6 +535,9 @@ static void blitter_done_all(bool all)
 	if (all) {
 		blitter_done_notify();
 	}
+#ifdef MADUAE
+	maduae_blit_finished();
+#endif
 }
 
 static void blit_chipmem_agnus_wput(uaecptr addr, uae_u32 w, uae_u32 typemask)
@@ -2064,6 +2140,9 @@ void do_blitter(int copper, uaecptr pc)
 	blt_info.blit_stuck = 0;
 
 	blitter_start_init();
+#ifdef MADUAE
+	maduae_blit_started(copper, pc);
+#endif
 
 	if (blitline) {
 		cycles = blt_info.vblitsize * blt_info.hblitsize;

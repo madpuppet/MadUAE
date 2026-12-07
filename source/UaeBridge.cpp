@@ -36,6 +36,11 @@ extern "C" void maduae_host_beam_hook(void)
     UaeBridge::Instance().OnBeamHook();
 }
 
+extern "C" void maduae_host_blit_hook(int end)
+{
+    UaeBridge::Instance().OnBlitHook(end);
+}
+
 extern "C" void maduae_host_notify(uint32_t addr)
 {
     UaeBridge::Instance().OnNotify(addr);
@@ -449,6 +454,46 @@ void UaeBridge::OnCopperHook(u32 addr, u16 w1, u16 w2, int hpos, int vpos)
     m_copStopped = false;
 }
 
+void UaeBridge::BlitStep(bool end)
+{
+    SendToEmu([this, end]()
+        {
+            ResumeFromEmu(0);
+            m_blitStep = end ? 2 : 1;
+            UpdateBlitHook();
+        });
+}
+
+void UaeBridge::SetBlitBreakpoint(bool on)
+{
+    SendToEmu([this, on]()
+        {
+            m_blitBreak = on;
+            UpdateBlitHook();
+        });
+}
+
+void UaeBridge::UpdateBlitHook()
+{
+    maduae_set_blit_hook(m_blitStep || m_blitBreak ? 1 : 0);
+}
+
+// a blit starting or finishing while BlitStep waits for one, or starting with the blit breakpoint set (the chipset is
+// mid cycle: Stop holds it there)
+void UaeBridge::OnBlitHook(int end)
+{
+    bool stepDone = m_blitStep == (end ? 2 : 1);
+    if (!stepDone && !(m_blitBreak && !end))
+        return;
+    m_blitStep = 0;
+    UpdateBlitHook();
+    maduae_cpu_state cpu;
+    maduae_get_cpu_state(&cpu);
+    m_blitStopped = end ? 2 : 1;
+    Stop(cpu.pc, nullptr);
+    m_blitStopped = 0;
+}
+
 void UaeBridge::BeamStep(int mode)
 {
     SendToEmu([this, mode]()
@@ -587,6 +632,11 @@ void UaeBridge::WaitWhileStopped()
 void UaeBridge::ResumeFromEmu(int steps)
 {
     maduae_beam_break(MADUAE_BEAM_CANCEL);
+    if (m_blitStep)
+    {
+        m_blitStep = 0;
+        UpdateBlitHook();
+    }
     if (m_copperStep)
     {
         m_copperStep = false;
@@ -624,9 +674,16 @@ void UaeBridge::CaptureState()
     d.m_frame = maduae_frame_counter();
     d.m_valid = true;
 
+    UaeGraphics g;
+    maduae_get_gfx_state(&g.m_gfx);
+    maduae_get_blitter_state(&g.m_blitter);
+    g.m_blitStopped = m_blitStopped;
+    g.m_valid = true;
+
     std::lock_guard lock(m_stateMutex);
     m_state = s;
     m_drives = d;
+    m_graphics = g;
 }
 
 UaeState UaeBridge::GetState()
@@ -639,6 +696,12 @@ UaeDrives UaeBridge::GetDrives()
 {
     std::lock_guard lock(m_stateMutex);
     return m_drives;
+}
+
+UaeGraphics UaeBridge::GetGraphics()
+{
+    std::lock_guard lock(m_stateMutex);
+    return m_graphics;
 }
 
 int UaeBridge::AddWatch()

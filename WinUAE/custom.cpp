@@ -4150,6 +4150,50 @@ static uae_u16 CLXDAT(void)
 
 #ifdef AGA
 
+#ifdef MADUAE
+#include "od-mad/maduae.h"
+
+extern "C" void maduae_get_gfx_state(maduae_gfx_state *s)
+{
+	memset(s, 0, sizeof *s);
+	s->aga = (currprefs.chipset_mask & CSMASK_AGA) != 0;
+	s->dmacon = dmacon;
+	s->bplcon0 = bplcon0;
+	s->bplcon1 = bplcon1;
+	s->bplcon2 = bplcon2;
+	s->bplcon3 = bplcon3;
+	s->bplcon4 = bplcon4;
+	s->bpl1mod = bpl1mod;
+	s->bpl2mod = bpl2mod;
+	for (int i = 0; i < MAX_PLANES && i < 8; i++)
+		s->bplpt[i] = bplpt[i];
+	s->diwstrt = diwstrt;
+	s->diwstop = diwstop;
+	s->diwhigh = diwhigh;
+	s->ddfstrt = ddfstrt;
+	s->ddfstop = ddfstop;
+	s->fmode = fmode;
+	for (int i = 0; i < MAX_SPRITES; i++) {
+		s->sprites[i].pt = spr[i].pt;
+		s->sprites[i].pos = spr[i].pos;
+		s->sprites[i].ctl = spr[i].ctl;
+		s->sprites[i].vstart = spr[i].vstart;
+		s->sprites[i].vstop = spr[i].vstop;
+		s->sprites[i].dmaState = spr[i].dmastate;
+	}
+	for (int i = 0; i < 256; i++) {
+		if (s->aga) {
+			s->colors[i] = agnus_colors.color_regs_aga[i] & 0xffffff;
+		} else {
+			uae_u16 c = agnus_colors.color_regs_ecs[i & 31];
+			s->colors[i] = ((c >> 8) & 15) * 0x110000 + ((c >> 4) & 15) * 0x1100 + (c & 15) * 0x11;
+		}
+		s->regs[i] = custom_storage[i].value;
+		s->writer[i] = custom_storage[i].pc;
+	}
+}
+#endif
+
 void dump_aga_custom(void)
 {
 	int c1, c2, c3, c4;

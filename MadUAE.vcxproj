@@ -103,6 +103,10 @@
     <ClCompile Include="source\Application.cpp" />
     <ClCompile Include="source\CopperWindow.cpp" />
     <ClCompile Include="source\DriveWindow.cpp" />
+    <ClCompile Include="source\ChipWindow.cpp" />
+    <ClCompile Include="source\BlitterWindow.cpp" />
+    <ClCompile Include="source\DisplayWindow.cpp" />
+    <ClCompile Include="source\SpriteWindow.cpp" />
     <ClCompile Include="source\DisAssemblyWindow.cpp" />
     <ClCompile Include="source\EmuScreenWindow.cpp" />
     <ClCompile Include="source\FontRenderer.cpp" />
@@ -135,6 +139,10 @@
     <ClInclude Include="source\Application.h" />
     <ClInclude Include="source\CopperWindow.h" />
     <ClInclude Include="source\DriveWindow.h" />
+    <ClInclude Include="source\ChipWindow.h" />
+    <ClInclude Include="source\BlitterWindow.h" />
+    <ClInclude Include="source\DisplayWindow.h" />
+    <ClInclude Include="source\SpriteWindow.h" />
     <ClInclude Include="source\DisAssemblyWindow.h" />
     <ClInclude Include="source\EmuScreenWindow.h" />
     <ClInclude Include="source\FontRenderer.h" />

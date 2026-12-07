@@ -11,6 +11,9 @@
 #include "MemViewWindow.h"
 #include "CopperWindow.h"
 #include "DriveWindow.h"
+#include "BlitterWindow.h"
+#include "DisplayWindow.h"
+#include "SpriteWindow.h"
 #include "OutputWindow.h"
 #include "UndoBufferWindow.h"
 #include "SearchWindow.h"
@@ -466,6 +469,24 @@ void Application::CreateMenus()
             WindowManager::Instance().LayoutWindows();
         };
 
+    auto newWindowBlitter = []()
+        {
+            WindowManager::Instance().AddWindow(new BlitterWindow);
+            WindowManager::Instance().LayoutWindows();
+        };
+
+    auto newWindowDisplay = []()
+        {
+            WindowManager::Instance().AddWindow(new DisplayWindow);
+            WindowManager::Instance().LayoutWindows();
+        };
+
+    auto newWindowSprites = []()
+        {
+            WindowManager::Instance().AddWindow(new SpriteWindow);
+            WindowManager::Instance().LayoutWindows();
+        };
+
     auto newWindowMemView = []()
         {
             WindowManager::Instance().AddWindow(new MemViewWindow);
@@ -536,6 +557,9 @@ void Application::CreateMenus()
     windowMenu->m_items.push_back(new WindowMenuItem("Memory View", newWindowMemView));
     windowMenu->m_items.push_back(new WindowMenuItem("Disassembly", newWindowDisassembly));
     windowMenu->m_items.push_back(new WindowMenuItem("Copper", newWindowCopper));
+    windowMenu->m_items.push_back(new WindowMenuItem("Blitter", newWindowBlitter));
+    windowMenu->m_items.push_back(new WindowMenuItem("Display", newWindowDisplay));
+    windowMenu->m_items.push_back(new WindowMenuItem("Sprites", newWindowSprites));
     windowMenu->m_items.push_back(new WindowMenuItem("Drives", newWindowDrives));
     windowMenu->m_items.push_back(new WindowMenuItem("- - - - - - - - - -", []() {}));
     windowMenu->m_items.push_back(new WindowMenuItem("Toggle Frame Lock", toggleFrameLock));

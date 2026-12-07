@@ -60,6 +60,15 @@ struct UaeDrives
     bool m_valid = false;
 };
 
+// the display registers and the blitter (captured every frame and when the emulator stops)
+struct UaeGraphics
+{
+    maduae_gfx_state m_gfx = {};
+    maduae_blitter_state m_blitter = {};
+    int m_blitStopped = 0;      // the emulator stopped at a blit: 1 its start, 2 its end (BlitStep), 0 not
+    bool m_valid = false;
+};
+
 struct UaeDisasmLine
 {
     u32 m_addr;
@@ -162,6 +171,10 @@ public:
     // run until the beam gets to the next colour clock / the same position on the next line / in the next frame
     // (MADUAE_BEAM_NEXT_*)
     void BeamStep(int mode);
+    // run until the next blit starts (end false) / the running or next blit finishes (end true)
+    void BlitStep(bool end);
+    // a breakpoint on blits starting: the emulator stops each time one starts (Continue runs on to the next)
+    void SetBlitBreakpoint(bool on);
     void AddCopperView();
     void RemoveCopperView();
     void ClearBreakpoint(int breakpointID);
@@ -176,6 +189,7 @@ public:
 
     UaeState GetState();
     UaeDrives GetDrives();
+    UaeGraphics GetGraphics();
     void GetDriveActivity(int unit, maduae_drive_activity& out) { maduae_get_drive_activity(unit, &out); }
     void ClearDriveActivity() { maduae_clear_drive_activity(); }
 
@@ -207,12 +221,14 @@ public:
     int OnDebugHook(u32 pc);
     void OnCopperHook(u32 addr, u16 w1, u16 w2, int hpos, int vpos);
     void OnBeamHook();
+    void OnBlitHook(int end);
     void ResumeFromEmu(int steps);      // run on, stopping again after 'steps' instructions (0 = run free)
     void OnNotify(u32 infoAddr);
 
 protected:
     void UpdateDebugHook();
     void UpdateCopperHook();
+    void UpdateBlitHook();
     bool WantDebugHook() const;
     int LineKeyAt(u32 pc) const;
     bool LineStepDone(u32 pc);
@@ -240,6 +256,7 @@ protected:
     std::mutex m_stateMutex;
     UaeState m_state;
     UaeDrives m_drives;
+    UaeGraphics m_graphics;
 
     std::mutex m_watchMutex;
     std::map<int, UaeWatch> m_watches;
@@ -264,6 +281,9 @@ protected:
     int m_copHpos = 0;
     int m_copVpos = 0;
     bool m_copStopped = false;
+    int m_blitStep = 0;         // BlitStep: 1 stop at the next blit start, 2 at the next blit end
+    int m_blitStopped = 0;
+    bool m_blitBreak = false;   // SetBlitBreakpoint (emulator thread)
     bool m_notifyPending = false;
     u32 m_notifyAddr = 0;
     u64 m_frameCount = 0;
