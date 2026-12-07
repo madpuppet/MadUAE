@@ -11,6 +11,7 @@
 // maduae_host_debug_hook().
 //==================================================================================================================================
 #include <stdint.h>
+#include <wchar.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -159,6 +160,94 @@ int maduae_memory_regions(maduae_mem_region* out, int max);
 void maduae_key(int amigaKeycode, int pressed);
 void maduae_joystick(int port, int bits);
 void maduae_mouse(int dx, int dy, int buttons);
+
+//----------------------------------------------------------------------------------------------------------------------------------
+// drives (the Drives window). Units 0-3 are DF0:-DF3:, unit MADUAE_UNIT_HD + n is mounted drive n (HD0:, HD1:...).
+// The core records every floppy DMA, hardfile read/write and folder drive packet as it happens (any thread, under a lock).
+// maduae_get_drive_activity, maduae_clear_drive_activity may be called from any thread.
+//----------------------------------------------------------------------------------------------------------------------------------
+#define MADUAE_FLOPPY_UNITS 4
+#define MADUAE_HD_UNITS 8
+#define MADUAE_UNIT_HD MADUAE_FLOPPY_UNITS
+#define MADUAE_DRIVE_UNITS (MADUAE_FLOPPY_UNITS + MADUAE_HD_UNITS)
+#define MADUAE_DRIVE_HISTORY 24
+#define MADUAE_FLOPPY_TRACKS 168        // 84 cylinders x 2 sides
+
+typedef struct maduae_drive_op
+{
+    uint32_t seq;           // 1, 2, 3... per unit; 0 = empty slot
+    uint32_t frame;         // the core's frame counter (maduae_frame_counter) when it happened
+    int write;              // 1 write, 0 read (or a folder packet that neither reads nor writes)
+    int cyl, side;          // floppy: the track
+    uint32_t sectors;       // floppy: one bit per AmigaDOS sector the DMA went over (0: not an AmigaDOS track)
+    uint32_t addr;          // Amiga address of the data (floppy DMA pointer, hardfile / packet buffer)
+    uint32_t length;        // bytes
+    uint64_t offset;        // hardfile: byte offset in the partition; folder: position in the file
+    int action;             // folder: AmigaDOS packet type (ACTION_*), 0 otherwise
+    char name[160];         // folder: the file or object named, relative to the folder (UTF-8)
+} maduae_drive_op;
+
+typedef struct maduae_drive_activity
+{
+    maduae_drive_op ops[MADUAE_DRIVE_HISTORY];  // the latest ops: op seq lives in ops[(seq - 1) % MADUAE_DRIVE_HISTORY]
+    uint32_t count;                             // ops recorded so far (= the latest seq)
+    uint32_t reads, writes;
+    uint64_t readBytes, writeBytes;
+    uint32_t trackRead[MADUAE_FLOPPY_TRACKS];   // floppy: frame each track (cyl * 2 + side) was last read, 0 = never
+    uint32_t trackWrite[MADUAE_FLOPPY_TRACKS];  // floppy: ... last written
+} maduae_drive_activity;
+
+// core side: record an op on a unit (seq, frame and the totals are filled in here)
+void maduae_drive_record(int unit, const maduae_drive_op* op);
+// core side: the unit of a mounted drive from its file or folder, -1 if none
+int maduae_hd_unit_of(const wchar_t* rootdir);
+// core side: a core (UTF-16) string as UTF-8, cut to fit
+void maduae_utf8(char* out, int outLen, const wchar_t* text);
+// core side: the same file or folder (case, / or \ and a trailing separator don't matter)
+int maduae_same_path(const wchar_t* a, const wchar_t* b);
+// core side (filesys.cpp, p06): the DOS device and volume names of the unit mounted from rootdir; 0 if none is
+int maduae_filesys_names(const wchar_t* rootdir, char* dev, int devLen, char* vol, int volLen);
+
+void maduae_get_drive_activity(int unit, maduae_drive_activity* out);
+void maduae_clear_drive_activity(void);
+uint32_t maduae_frame_counter(void);
+
+typedef struct maduae_floppy_state
+{
+    int enabled;            // the drive is connected
+    int driveType;          // DRV_35_DD, DRV_35_HD, DRV_525_SD... (disk.h)
+    int inserted;           // a disk is in
+    char path[260];         // its image file (UTF-8)
+    int fileType;           // ADF_NORMAL, ADF_EXT1, ADF_EXT2, ADF_FDI, ADF_IPF... (disk.cpp's drive_filetype)
+    int writeProtected;
+    int density;            // 1 DD, 2 HD
+    int motor, selected, ready;
+    int cyl, side;          // where the head is, the side selected (CIA-B PRB)
+    int numTracks, numSectors;
+    int trackType;          // the track under the head: 0 AmigaDOS (generated from the image), 1+ raw / other
+    int trackBits, mfmPos;  // track length and the head's position in it, in MFM bits
+    int headSector;         // AmigaDOS sector under the head, -1 in the gap or not AmigaDOS
+    int writtenTo;          // the disk has been written since it went in
+    int dma;                // disk DMA on this drive: 0 none, 2 read, 3 write
+    uint32_t dmaStart, dmaPtr;
+    int dmaWordsLeft;
+    int dsklen;             // DSKLEN length field (words)
+    int dsksync;            // DSKSYNC
+    int wordSync;           // ADKCON WORDSYNC on
+} maduae_floppy_state;
+void maduae_get_floppy_state(int drive, maduae_floppy_state* out);
+
+typedef struct maduae_hd_config
+{
+    int folder;             // 1 folder (directory filesystem), 0 hardfile
+    char path[260];
+    char device[64];        // the DOS device it mounted as (DH0), empty for a partitioned (RDB) hardfile
+    char volume[64];        // folder: the volume name
+    int readonly, bootpri;
+    int blocksize, surfaces, sectors, reserved;
+} maduae_hd_config;
+// mounted drive n as the running machine has it; returns 0 if there is none
+int maduae_get_hd_config(int n, maduae_hd_config* out);
 
 #ifdef __cplusplus
 }

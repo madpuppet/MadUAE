@@ -616,14 +616,29 @@ void UaeBridge::CaptureState()
     s.m_copStopped = m_copStopped;
     s.m_valid = true;
 
+    UaeDrives d;
+    for (int i = 0; i < MADUAE_FLOPPY_UNITS; i++)
+        maduae_get_floppy_state(i, &d.m_floppy[i]);
+    for (int i = 0; i < MADUAE_HD_UNITS; i++)
+        d.m_hdMounted[i] = maduae_get_hd_config(i, &d.m_hd[i]) != 0;
+    d.m_frame = maduae_frame_counter();
+    d.m_valid = true;
+
     std::lock_guard lock(m_stateMutex);
     m_state = s;
+    m_drives = d;
 }
 
 UaeState UaeBridge::GetState()
 {
     std::lock_guard lock(m_stateMutex);
     return m_state;
+}
+
+UaeDrives UaeBridge::GetDrives()
+{
+    std::lock_guard lock(m_stateMutex);
+    return m_drives;
 }
 
 int UaeBridge::AddWatch()

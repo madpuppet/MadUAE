@@ -8,6 +8,7 @@
 #include "ProjectListWindow.h"
 #include "MemViewWindow.h"
 #include "CopperWindow.h"
+#include "DriveWindow.h"
 #include "SearchWindow.h"
 #include "EmuScreenWindow.h"
 #include "DisAssemblyWindow.h"
@@ -559,7 +560,8 @@ void WindowLayout::LoadLayout(const std::vector<std::string>& layoutTokens, size
                 EmuScreenWindow::CreateFromLayoutTokens(this, layoutTokens, idx) ||
                 DisAssemblyWindow::CreateFromLayoutTokens(this, layoutTokens, idx) ||
                 MemViewWindow::CreateFromLayoutTokens(this, layoutTokens, idx) ||
-                CopperWindow::CreateFromLayoutTokens(this, layoutTokens, idx);
+                CopperWindow::CreateFromLayoutTokens(this, layoutTokens, idx) ||
+                DriveWindow::CreateFromLayoutTokens(this, layoutTokens, idx);
             if (!created)
             {
                 Log(LogGroup::System, "Unknown window token: {}", layoutTokens[idx]);

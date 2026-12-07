@@ -14,6 +14,7 @@
 #include "filesys.h"
 #include "hardfile_cache.h"
 #include "zfile.h"
+#include "maduae.h"
 
 struct hardfilehandle
 {
@@ -145,6 +146,19 @@ static int hdf_read_host(struct hardfiledata* hfd, void* buffer, uae_u64 offset,
     return (int)got;
 }
 
+// a read or write for the Drives window
+static void RecordOp(struct hardfiledata* hfd, int write, uae_u64 offset, int len)
+{
+    int unit = maduae_hd_unit_of(hfd->ci.rootdir);
+    if (unit < 0)
+        return;
+    maduae_drive_op op = {};
+    op.write = write;
+    op.offset = offset;
+    op.length = (uint32_t)len;
+    maduae_drive_record(unit, &op);
+}
+
 int hdf_read_target(struct hardfiledata* hfd, void* buffer, uae_u64 offset, int len, uae_u32* error)
 {
     if (!hfd || !hfd->handle || !hfd->handle_valid)
@@ -153,6 +167,7 @@ int hdf_read_target(struct hardfiledata* hfd, void* buffer, uae_u64 offset, int 
             *error = 45;
         return 0;
     }
+    RecordOp(hfd, 0, offset, len);
     return hdf_read_cached(hfd, buffer, offset, len, error, hdf_read_host);
 }
 
@@ -173,6 +188,7 @@ int hdf_write_target(struct hardfiledata* hfd, void* buffer, uae_u64 offset, int
         return 0;
     }
     hfd->cache_valid = 0;
+    RecordOp(hfd, 1, offset, len);
     uae_u64 pos = offset + hfd->offset;
     OVERLAPPED ov = {};
     ov.Offset = (DWORD)pos;

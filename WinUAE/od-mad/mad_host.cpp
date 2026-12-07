@@ -27,6 +27,7 @@
 #include "drawing.h"
 #include "maduae.h"
 
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -420,6 +421,15 @@ static volatile bool s_debugHookArmed;
 int maduae_main(int argc, const char** argv)
 {
     s_emuThreadId = GetCurrentThreadId();
+
+    // the Amiga <-> host character tables (WinUAE's WinMain does this): without them every file name a folder drive is
+    // given converts to an empty string
+    static bool unicodeReady = false;
+    if (!unicodeReady)
+    {
+        unicode_init();
+        unicodeReady = true;
+    }
 
     // cfgfile expects the WinUAE TCHAR command line
     TCHAR** targv = xcalloc(TCHAR*, argc + 1);
@@ -959,4 +969,136 @@ void maduae_mouse(int dx, int dy, int buttons)
             send_input_event(events[b], (buttons >> b) & 1, 1, 0);
     }
     s_lastButtons = buttons;
+}
+
+//==================================================================================================================================
+// drives: what the floppy, hardfile and folder drive code reports (p06 patch, mad_hardfile.cpp), kept for the Drives window
+//==================================================================================================================================
+static std::mutex s_driveMutex;
+static maduae_drive_activity s_driveActivity[MADUAE_DRIVE_UNITS];
+
+uint32_t maduae_frame_counter(void)
+{
+    return vsync_counter;
+}
+
+void maduae_drive_record(int unit, const maduae_drive_op* op)
+{
+    if (unit < 0 || unit >= MADUAE_DRIVE_UNITS)
+        return;
+    std::lock_guard lock(s_driveMutex);
+    auto& a = s_driveActivity[unit];
+    uint32_t frame = vsync_counter ? vsync_counter : 1;     // 0 means never in the track maps
+    auto& slot = a.ops[a.count % MADUAE_DRIVE_HISTORY];
+    slot = *op;
+    slot.name[sizeof slot.name - 1] = 0;
+    slot.seq = ++a.count;
+    slot.frame = frame;
+    bool reads = op->action == 0 || op->action == 'R';
+    bool writes = op->write != 0;
+    if (writes)
+    {
+        a.writes++;
+        a.writeBytes += op->length;
+    }
+    else if (reads)
+    {
+        a.reads++;
+        a.readBytes += op->length;
+    }
+    if (unit < MADUAE_FLOPPY_UNITS)
+    {
+        int track = op->cyl * 2 + op->side;
+        if (track >= 0 && track < MADUAE_FLOPPY_TRACKS)
+            (writes ? a.trackWrite : a.trackRead)[track] = frame;
+    }
+}
+
+void maduae_get_drive_activity(int unit, maduae_drive_activity* out)
+{
+    std::lock_guard lock(s_driveMutex);
+    if (unit >= 0 && unit < MADUAE_DRIVE_UNITS)
+        *out = s_driveActivity[unit];
+    else
+        memset(out, 0, sizeof *out);
+}
+
+void maduae_clear_drive_activity(void)
+{
+    std::lock_guard lock(s_driveMutex);
+    memset(s_driveActivity, 0, sizeof s_driveActivity);
+}
+
+void maduae_utf8(char* out, int outLen, const wchar_t* text)
+{
+    if (outLen <= 0)
+        return;
+    out[0] = 0;
+    if (text && !WideCharToMultiByte(CP_UTF8, 0, text, -1, out, outLen, NULL, NULL))
+    {
+        // too long: convert what fits (a few characters short, never a broken one)
+        std::wstring cut(text);
+        while (!cut.empty() && !WideCharToMultiByte(CP_UTF8, 0, cut.c_str(), -1, out, outLen, NULL, NULL))
+            cut.resize(cut.size() * 3 / 4);
+        if (cut.empty())
+            out[0] = 0;
+    }
+}
+
+static size_t PathLen(const wchar_t* p)
+{
+    size_t n = wcslen(p);
+    while (n > 1 && (p[n - 1] == '\\' || p[n - 1] == '/'))
+        n--;
+    return n;
+}
+
+int maduae_same_path(const wchar_t* a, const wchar_t* b)
+{
+    if (!a || !b)
+        return 0;
+    size_t n = PathLen(a);
+    if (n != PathLen(b))
+        return 0;
+    for (size_t i = 0; i < n; i++)
+    {
+        wchar_t x = a[i] == '/' ? '\\' : towlower(a[i]);
+        wchar_t y = b[i] == '/' ? '\\' : towlower(b[i]);
+        if (x != y)
+            return 0;
+    }
+    return 1;
+}
+
+int maduae_hd_unit_of(const wchar_t* rootdir)
+{
+    if (!rootdir || !rootdir[0])
+        return -1;
+    for (int i = 0; i < currprefs.mountitems && i < MADUAE_HD_UNITS; i++)
+        if (maduae_same_path(currprefs.mountconfig[i].ci.rootdir, rootdir))
+            return MADUAE_UNIT_HD + i;
+    return -1;
+}
+
+int maduae_get_hd_config(int n, maduae_hd_config* out)
+{
+    memset(out, 0, sizeof *out);
+    if (n < 0 || n >= currprefs.mountitems || n >= MADUAE_HD_UNITS)
+        return 0;
+    const auto& ci = currprefs.mountconfig[n].ci;
+    out->folder = ci.type == UAEDEV_DIR;
+    maduae_utf8(out->path, sizeof out->path, ci.rootdir);
+    // the names it mounted with (the core renames a device whose name is taken)
+    if (!maduae_filesys_names(ci.rootdir, out->device, sizeof out->device, out->volume, sizeof out->volume))
+    {
+        maduae_utf8(out->device, sizeof out->device, ci.devname);
+        maduae_utf8(out->volume, sizeof out->volume, ci.volname);
+    }
+    out->readonly = ci.readonly;
+    out->bootpri = ci.bootpri;
+    out->blocksize = ci.blocksize;
+    out->surfaces = ci.surfaces;
+    out->sectors = ci.sectors;
+    out->reserved = ci.reserved;
+    return 1;
 }

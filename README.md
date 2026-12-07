@@ -86,6 +86,15 @@ name.
   row, or F9 on the selected row) to toggle a copper breakpoint: the emulator stops when the copper runs that
   instruction. F10 runs the copper one instruction (from stopped or running), F5 continues; Up / Down move the
   selection. While stopped the view follows the copper.
+* **Windows > Drives**: DF0: (and DF1:-DF3: when connected) and the mounted drives HD0:, HD1: (more when mounted).
+  A floppy shows its image (type, density, geometry, and for a plain ADF the volume name, file system and whether it
+  boots), the motor, selection, ready, the head's cylinder and side and the AmigaDOS sector passing under it, disk DMA
+  in progress (direction, pointer, words left, sync), a map of all tracks lit green when read and red when written
+  (fading over 5 seconds, the head's track boxed), and the sectors of the track under the head that the last transfer
+  covered. A hard drive shows its DOS device name, a hardfile's size and partitions (read from its RDB) or a folder's
+  volume name, and boot priority. Every drive shows its read / write totals and its latest operations: floppy DMA by
+  track and sectors, hardfile reads / writes by block (and partition), folder drive packets with the file they name.
+  The light by each name is lit while the drive is busy. Delete clears the activity.
 * **Windows > Memory View**: the Amiga's memory as the core maps it now, one kind at a time: the Chip / Slow / Fast /
   ROM buttons in its header (or Tab / Shift+Tab) pick which. Each region of that kind gets a title row (name, address
   range, size), then its bytes with an ASCII column, refreshed every frame. A dim button means this configuration has
@@ -231,6 +240,12 @@ commit above):
   emulator screen's beam marker: WinUAE's light pen mapping turned round, moved right 75 hires pixels (measured: a
   COLOR00 write at hpos h changes the frame from that pixel on). Measured on an A1200 (AGA); other chipsets may sit a
   few pixels off.
+* `p06_drive_status.py`: for the Drives window. `disk.cpp` gets `maduae_get_floppy_state()` (a drive's state, the
+  AmigaDOS sector under the head worked out from the MFM position) and records each disk DMA when it ends
+  (`disk_dmafinished()`: the track, and the sectors the words read passed over). `filesys.cpp` records each packet a
+  folder drive handles (`handle_packet()`) and gets `maduae_filesys_names()` (a mounted unit's DOS device and volume
+  names). Hardfile reads and writes are recorded in `od-mad/mad_hardfile.cpp`; the records live in
+  `od-mad/mad_host.cpp`.
 
 ## Debugger design
 

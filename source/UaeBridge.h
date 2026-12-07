@@ -49,6 +49,17 @@ struct UaeState
     bool m_valid = false;       // false until the core has run
 };
 
+// the drives as the core has them (captured every frame and when the emulator stops); their activity is read straight from
+// the core (GetDriveActivity)
+struct UaeDrives
+{
+    maduae_floppy_state m_floppy[MADUAE_FLOPPY_UNITS] = {};
+    maduae_hd_config m_hd[MADUAE_HD_UNITS] = {};
+    bool m_hdMounted[MADUAE_HD_UNITS] = {};
+    u32 m_frame = 0;            // the core's frame counter, the clock the activity is stamped with
+    bool m_valid = false;
+};
+
 struct UaeDisasmLine
 {
     u32 m_addr;
@@ -164,6 +175,9 @@ public:
     void StepLine(bool over);
 
     UaeState GetState();
+    UaeDrives GetDrives();
+    void GetDriveActivity(int unit, maduae_drive_activity& out) { maduae_get_drive_activity(unit, &out); }
+    void ClearDriveActivity() { maduae_clear_drive_activity(); }
 
     // memory / disassembly watches: a window registers one and reads it back. Returns the watch id.
     int AddWatch();
@@ -225,6 +239,7 @@ protected:
 
     std::mutex m_stateMutex;
     UaeState m_state;
+    UaeDrives m_drives;
 
     std::mutex m_watchMutex;
     std::map<int, UaeWatch> m_watches;

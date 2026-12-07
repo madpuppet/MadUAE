@@ -3877,8 +3877,102 @@ void dumpdisk (const TCHAR *name)
 		side, dskdmaen, bitoffset, word, dskpt, dsklen, dskbytr_val, adkcon, dsksync);
 }
 
+#ifdef MADUAE
+#include "od-mad/maduae.h"
+
+// the AmigaDOS sector at MFM bit mfmpos of the track in the buffer, -1 in the gap or if the track isn't one generated
+// from an AmigaDOS image (decode_amigados: gap, then 544 words a sector)
+static int maduae_head_sector(drive *drv, int mfmpos)
+{
+	if (!drv->diskfile || drv->num_secs <= 0 || drv->num_secs > 32)
+		return -1;
+	if (drv->trackdata[drv->cyl * 2 + side].type != TRACK_AMIGADOS)
+		return -1;
+	int gap = FLOPPY_GAP_LEN(drv->ddhd);
+	if (drv->tracklen != (drv->num_secs * 544 + gap) * 16)
+		return -1;
+	int w = mfmpos / 16 - gap;
+	if (w < 0)
+		return -1;
+	w /= 544;
+	return w < drv->num_secs ? w : -1;
+}
+
+static void maduae_disk_dma_done(void)
+{
+	int words = (int)((dskpt - dskpt_start) / 2);
+	for (int dr = 0; dr < MAX_FLOPPY_DRIVES; dr++) {
+		if ((selected | disabled) & (1 << dr))
+			continue;
+		drive *drv = &floppy[dr];
+		maduae_drive_op op = {};
+		op.write = dskdmaen == DSKDMA_WRITE;
+		op.cyl = drv->cyl;
+		op.side = side;
+		op.addr = dskpt_start;
+		op.length = words * 2;
+		if (op.write) {
+			// a write lays down a whole track (trackdisk writes every sector)
+			if (drv->diskfile && drv->num_secs > 0 && drv->num_secs <= 32 && drv->trackdata[drv->cyl * 2 + side].type == TRACK_AMIGADOS)
+				op.sectors = drv->num_secs == 32 ? 0xffffffff : (1u << drv->num_secs) - 1;
+		} else if (drv->tracklen >= 16) {
+			// the words read are the ones the head passed over just now
+			int trackWords = drv->tracklen / 16;
+			int end = drv->mfmpos / 16;
+			int n = words < trackWords ? words : trackWords;
+			for (int i = 1; i <= n; i++) {
+				int s = maduae_head_sector(drv, (((end - i) % trackWords + trackWords) % trackWords) * 16);
+				if (s >= 0)
+					op.sectors |= 1u << s;
+			}
+		}
+		maduae_drive_record(dr, &op);
+	}
+}
+
+extern "C" void maduae_get_floppy_state(int dr, maduae_floppy_state *s)
+{
+	memset(s, 0, sizeof *s);
+	s->headSector = -1;
+	if (dr < 0 || dr >= MAX_FLOPPY_DRIVES)
+		return;
+	drive *drv = &floppy[dr];
+	s->driveType = currprefs.floppyslots[dr].dfxtype;
+	s->enabled = s->driveType >= 0 && !(disabled & (1 << dr));
+	s->inserted = drv->diskfile != NULL;
+	maduae_utf8(s->path, sizeof s->path, currprefs.floppyslots[dr].df);
+	s->fileType = drv->filetype;
+	s->writeProtected = drv->wrprot;
+	s->density = drv->ddhd;
+	s->motor = !drv->motoroff;
+	s->selected = !(selected & (1 << dr));
+	s->ready = drv->dskready;
+	s->cyl = drv->cyl;
+	s->side = side;
+	s->numTracks = drv->num_tracks;
+	s->numSectors = drv->num_secs;
+	s->trackType = drv->trackdata[drv->cyl * 2 + side].type;
+	s->trackBits = drv->tracklen;
+	s->mfmPos = drv->mfmpos;
+	s->headSector = s->inserted ? maduae_head_sector(drv, drv->mfmpos) : -1;
+	s->writtenTo = drv->writtento;
+	if (dskdmaen != DSKDMA_OFF && s->selected && s->enabled) {
+		s->dma = dskdmaen;
+		s->dmaStart = dskpt_start;
+		s->dmaPtr = dskpt;
+		s->dmaWordsLeft = dsklength;
+	}
+	s->dsklen = dsklen & 0x3fff;
+	s->dsksync = dsksync;
+	s->wordSync = (adkcon & 0x400) != 0;
+}
+#endif
+
 static void disk_dmafinished(void)
 {
+#ifdef MADUAE
+	maduae_disk_dma_done();
+#endif
 	INTREQ_INT(1, 1);
 	if (floppy_writemode > 0)
 		floppy_writemode = 0;

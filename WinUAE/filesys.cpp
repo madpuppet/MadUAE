@@ -7105,6 +7105,84 @@ end:
 	return 0;
 }
 
+#ifdef MADUAE
+#include "od-mad/maduae.h"
+
+// the DOS device and volume names of the unit mounted from a folder or hardfile (not set for RDB hardfiles)
+extern "C" int maduae_filesys_names(const TCHAR *rootdir, char *dev, int devLen, char *vol, int volLen)
+{
+	for (int i = 0; i < MAX_FILESYSTEM_UNITS; i++) {
+		UnitInfo *ui = &mountinfo.ui[i];
+		if (ui->open <= 0 || !ui->rootdir || !maduae_same_path(ui->rootdir, rootdir))
+			continue;
+		// the name the Amiga has it as (the core picks one when none was configured, or the one configured is taken)
+		dev[0] = 0;
+		if (ui->devname_amiga) {
+			int n = 0;
+			for (uae_u8 c; n < devLen - 1 && (c = get_byte(ui->devname_amiga + n)) != 0; n++)
+				dev[n] = c;
+			dev[n] = 0;
+		}
+		if (!dev[0])
+			maduae_utf8(dev, devLen, ui->devname);
+		maduae_utf8(vol, volLen, ui->volname);
+		return 1;
+	}
+	return 0;
+}
+
+static void maduae_filesys_packet(TrapContext *ctx, Unit *unit, dpacket *pck, uae_s32 type)
+{
+	int du = maduae_hd_unit_of(unit->ui.rootdir);
+	if (du < 0)
+		return;
+	maduae_drive_op op = {};
+	op.action = type;
+	const TCHAR *name = NULL;
+	switch (type) {
+	case ACTION_READ:
+	case ACTION_WRITE:
+	{
+		Key *k = lookup_key(unit, GET_PCK_ARG1(pck));
+		op.write = type == ACTION_WRITE;
+		op.addr = GET_PCK_ARG2(pck);
+		op.length = GET_PCK_ARG3(pck);
+		if (k) {
+			op.offset = k->file_pos;
+			if (k->aino && k->aino->nname)
+				name = k->aino->nname;
+		}
+		break;
+	}
+	case ACTION_FIND_INPUT:
+	case ACTION_FIND_OUTPUT:
+	case ACTION_FIND_WRITE:
+		name = bstr(ctx, unit, GET_PCK_ARG3(pck) << 2);
+		break;
+	case ACTION_LOCATE_OBJECT:
+	case ACTION_DELETE_OBJECT:
+	case ACTION_CREATE_DIR:
+	case ACTION_SET_PROTECT:
+	case ACTION_SET_COMMENT:
+	case ACTION_SET_DATE:
+	case ACTION_RENAME_OBJECT:
+		name = bstr(ctx, unit, GET_PCK_ARG2(pck) << 2);
+		break;
+	}
+	if (name) {
+		// a host path: show it relative to the folder
+		size_t root = _tcslen(unit->ui.rootdir);
+		if (root && !_tcsnicmp(name, unit->ui.rootdir, root)) {
+			name += root;
+			while (*name == '\\' || *name == '/')
+				name++;
+		}
+		maduae_utf8(op.name, sizeof op.name, name);
+	}
+	maduae_drive_record(du, &op);
+}
+#endif
+
 static int handle_packet(TrapContext *ctx, Unit *unit, dpacket *pck, uae_u32 msg, int isvolume)
 {
 	bool noidle = false;
@@ -7129,6 +7207,9 @@ static int handle_packet(TrapContext *ctx, Unit *unit, dpacket *pck, uae_u32 msg
 			return 1;
 	}
 
+#ifdef MADUAE
+	maduae_filesys_packet(ctx, unit, pck, type);
+#endif
 	switch (type) {
 	case ACTION_LOCATE_OBJECT: action_lock (ctx, unit, pck); break;
 	case ACTION_FREE_LOCK: action_free_lock (ctx, unit, pck); break;
