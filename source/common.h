@@ -15,7 +15,7 @@
 #include <filesystem>
 #include <mutex>
 
-#define MADUAE_VERSION "0.100"
+#define MADUAE_VERSION "1.0.0"
 
 // common types
 typedef unsigned char u8;

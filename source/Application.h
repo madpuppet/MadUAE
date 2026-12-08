@@ -8,8 +8,6 @@
 #include "UaeBridge.h"
 #include <array>
 
-#define VERSION "0.1.0"
-
 // machines the Amiga menu offers (WinUAE quickstart configurations)
 enum class UaeModel
 {

@@ -310,7 +310,7 @@ void Application::CreateMenus()
     auto fileMenu = new WindowMenu;
     fileMenu->m_name = "File";
 
-    std::string versionStr = std::format("MadUAE {}", VERSION);
+    std::string versionStr = std::format("MadUAE {}", MADUAE_VERSION);
     fileMenu->m_items.push_back(new WindowMenuItem(versionStr, []() {}));
     fileMenu->m_items.push_back(new WindowMenuItem("- - - - - - - - - -", []() {}));
     fileMenu->m_items.push_back(new WindowMenuItem("New", newFile));
