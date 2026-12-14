@@ -138,7 +138,7 @@ patch('filesys.cpp',
       '\t\tdev[0] = 0;\n'
       '\t\tif (ui->devname_amiga) {\n'
       '\t\t\tint n = 0;\n'
-      '\t\t\tfor (uae_u8 c; n < devLen - 1 && (c = get_byte(ui->devname_amiga + n)) != 0; n++)\n'
+      '\t\t\tfor (uae_u8 c; n < devLen - 1 && maduae_peek_byte(ui->devname_amiga + n, &c) && c; n++)\n'
       '\t\t\t\tdev[n] = c;\n'
       '\t\t\tdev[n] = 0;\n'
       '\t\t}\n'

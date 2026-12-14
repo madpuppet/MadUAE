@@ -279,6 +279,10 @@ commit above):
   folder drive handles (`handle_packet()`) and gets `maduae_filesys_names()` (a mounted unit's DOS device and volume
   names). Hardfile reads and writes are recorded in `od-mad/mad_hardfile.cpp`; the records live in
   `od-mad/mad_host.cpp`.
+* `p09_debug_peek.py`: `debug.cpp` `get_byte_debug()` / `get_word_debug()` / `get_long_debug()` / `get_iword_debug()` /
+  `get_ilong_debug()` peek RAM and ROM (`maduae_peek_byte`) instead of reading through the memory banks, so the
+  disassembler (instruction words and the operand values it shows) never touches custom registers, CIAs or the UAE boot
+  ROM. Anything else reads as all ones.
 * `p08_audio_state.py`: for the Sound window. `audio.cpp` gets `maduae_get_audio_state()` (each channel's registers,
   pointer, words left, state and DMA / interrupt bits) and `maduae_set_audio_mask()` (WinUAE's channel mask, for
   muting). Each output sample also goes into a scope ring (next to the `sample_handler` calls), taken before the mask so
@@ -292,6 +296,17 @@ Same split as Mad64U: the core runs on its own thread. UI actions become command
 debug hook (only while needed: it costs speed). When the hook decides to stop, the emulator thread stays inside the hook
 and keeps running queued commands until Continue or Step. CPU state, memory and disassembly are captured on the
 emulator thread into snapshots (`UaeBridge::GetState`, `AddWatch`/`GetWatch`) that the windows read.
+
+Capturing must not change the emulation. `maduae_host_vsync` is called from WinUAE's `handle_msgpump`, which in cycle
+exact modes runs in the middle of a CPU instruction (the chipset's hsync / vsync run inside the CPU's memory cycles), so:
+
+* Nothing writes to CPU state. `maduae_get_cpu_state` works SR out without storing it in `regs.sr` (an exception pushes
+  `regs.sr` after setting S, so storing it there pushed a wrong SR: a Guru after the RTE).
+* Memory is peeked, never read through the banks (`maduae_peek_byte`): only RAM and ROM, from the host copy. A bank read
+  of a custom register is a real chipset access (on OCS / ECS reading a write only register writes to it), a CIA read
+  acknowledges interrupts and the UAE boot ROM's read takes the filesystem's interrupt request. Custom registers, CIAs
+  and other I/O read as 0 in the Memory View; the Display / Blitter / Sprites windows show the registers from
+  `maduae_get_gfx_state` instead.
 
 ## Not done yet / TODO
 
