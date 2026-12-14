@@ -337,8 +337,7 @@ int DriveWindow::PaintOps(SDL_Renderer* renderer, int unit, const maduae_drive_a
     }
     if (!act.count)
         fr.RenderText(renderer, "no activity yet", tp.Col(ThemeColor::TextComment), x, y, FontType::Text);
-    // the list keeps its rows when it is short, so nothing below it moves
-    return y + (maxOps - shown) * LINE_HEIGHT;
+    return act.count ? y : y + LINE_HEIGHT;
 }
 
 int DriveWindow::PaintFloppy(SDL_Renderer* renderer, int drive, const maduae_floppy_state& fs, int x, int y)
@@ -362,39 +361,32 @@ int DriveWindow::PaintFloppy(SDL_Renderer* renderer, int drive, const maduae_flo
     tx += cw * 6;
     if (!fs.inserted)
     {
-        // the image and path rows stay, empty, so a disk going in or out doesn't move the rows below
+        // an empty drive is only this line
         fr.RenderText(renderer, std::format("{}   no disk", type), tp.Col(ThemeColor::TextComment), tx, y, FontType::Text);
-        y += 3 * LINE_HEIGHT;
-    }
-    else
-    {
-        fr.RenderText(renderer, std::format("{}   {}", type, FileName(fs.path)), tp.Col(ThemeColor::TextString), tx, y, FontType::Text);
-        y += LINE_HEIGHT;
-        int ix = x + DRIVE_INDENT;
-        const char* ft = fs.fileType >= 0 && fs.fileType < (int)std::size(s_fileTypes) ? s_fileTypes[fs.fileType] : "?";
-        std::string line = std::format("{} {}, {} cyl x {} sectors", ft, fs.density == 2 ? "HD" : "DD", (fs.numTracks + 1) / 2, fs.numSectors);
-        const std::string& img = FloppyImageInfo(drive, fs);
-        if (!img.empty())
-            line += "   " + img;
-        if (fs.writeProtected)
-            line += "   write protected";
-        if (fs.writtenTo)
-            line += "   written to";
-        fr.RenderText(renderer, line, tp.Col(ThemeColor::TextGeneral), ix, y, FontType::Text);
-        y += LINE_HEIGHT;
-        fr.RenderText(renderer, fs.path, tp.Col(ThemeColor::TextComment), ix, y, FontType::Text);
-        y += LINE_HEIGHT;
+        return y + LINE_HEIGHT;
     }
 
+    fr.RenderText(renderer, std::format("{}   {}", type, FileName(fs.path)), tp.Col(ThemeColor::TextString), tx, y, FontType::Text);
+    y += LINE_HEIGHT;
     int ix = x + DRIVE_INDENT;
+    const char* ft = fs.fileType >= 0 && fs.fileType < (int)std::size(s_fileTypes) ? s_fileTypes[fs.fileType] : "?";
+    std::string line = std::format("{} {}, {} cyl x {} sectors", ft, fs.density == 2 ? "HD" : "DD", (fs.numTracks + 1) / 2, fs.numSectors);
+    const std::string& img = FloppyImageInfo(drive, fs);
+    if (!img.empty())
+        line += "   " + img;
+    if (fs.writeProtected)
+        line += "   write protected";
+    if (fs.writtenTo)
+        line += "   written to";
+    fr.RenderText(renderer, line, tp.Col(ThemeColor::TextGeneral), ix, y, FontType::Text);
+    y += LINE_HEIGHT;
+    fr.RenderText(renderer, fs.path, tp.Col(ThemeColor::TextComment), ix, y, FontType::Text);
+    y += LINE_HEIGHT;
+
     // the mechanics
-    std::string head;
-    if (fs.inserted)
-    {
-        const char* tt = fs.trackType >= 0 && fs.trackType < (int)std::size(s_trackTypes) ? s_trackTypes[fs.trackType] : "?";
-        head = fs.headSector >= 0 ? std::format("   sector {} under the head", fs.headSector)
-            : fs.trackType == 0 ? "   head over the track gap" : std::format("   {} track, bit {} of {}", tt, fs.mfmPos, fs.trackBits);
-    }
+    const char* tt = fs.trackType >= 0 && fs.trackType < (int)std::size(s_trackTypes) ? s_trackTypes[fs.trackType] : "?";
+    std::string head = fs.headSector >= 0 ? std::format("   sector {} under the head", fs.headSector)
+        : fs.trackType == 0 ? "   head over the track gap" : std::format("   {} track, bit {} of {}", tt, fs.mfmPos, fs.trackBits);
     fr.RenderText(renderer, std::format("motor {}   {}   {}   cyl {} side {} (track {}){}", fs.motor ? "ON " : "off",
         fs.selected ? "selected" : "not selected", fs.ready ? "ready" : "not ready", fs.cyl, fs.side, fs.cyl * 2 + fs.side, head),
         tp.Col(fs.motor ? ThemeColor::TextOperator : ThemeColor::TextLabel), ix, y, FontType::Text);
@@ -411,7 +403,7 @@ int DriveWindow::PaintFloppy(SDL_Renderer* renderer, int drive, const maduae_flo
 
     {
         // track map: a cell per track, side 0 above side 1; bright when just read (green) or written (red), fading back
-        int cyls = fs.inserted ? Clamp((fs.numTracks + 1) / 2, 40, MADUAE_FLOPPY_TRACKS / 2) : 80;
+        int cyls = Clamp((fs.numTracks + 1) / 2, 40, MADUAE_FLOPPY_TRACKS / 2);
         int mx = ix + cw * 7;
         fr.RenderText(renderer, "tracks", tp.Col(ThemeColor::TextLabel), ix, y + TRACK_CELL_H - LINE_HEIGHT / 2 + 1, FontType::Text);
         u32 fade = TRACK_FADE_SECONDS * m_fps;
@@ -439,7 +431,7 @@ int DriveWindow::PaintFloppy(SDL_Renderer* renderer, int drive, const maduae_flo
                     mix(wr, 255, 60, 40);
                 SDL_SetRenderDrawColor(renderer, (u8)r, (u8)g, (u8)b, 255);
                 SDL_RenderFillRect(renderer, &cell);
-                if (fs.inserted && c == fs.cyl && side == fs.side)
+                if (c == fs.cyl && side == fs.side)
                 {
                     SDL_FRect box = { cell.x - 1, cell.y - 1, cell.w + 2, cell.h + 2 };
                     SDL_SetRenderDrawColor(renderer, 255, 230, 0, 255);
@@ -462,12 +454,8 @@ int DriveWindow::PaintFloppy(SDL_Renderer* renderer, int drive, const maduae_flo
         // sectors of the track under the head: the one under the head, and those the last transfer on this track covered.
         // Always a row: a note in it when the track has no AmigaDOS sectors
         fr.RenderText(renderer, "sectors", tp.Col(ThemeColor::TextLabel), ix, y, FontType::Text);
-        if (!fs.inserted || fs.numSectors <= 0 || fs.numSectors > 32 || fs.trackType != 0)
-        {
-            const char* tt = fs.trackType >= 0 && fs.trackType < (int)std::size(s_trackTypes) ? s_trackTypes[fs.trackType] : "?";
-            fr.RenderText(renderer, fs.inserted ? std::format("({} track: no sectors to show)", tt) : std::string("-"),
-                tp.Col(ThemeColor::TextComment), mx, y, FontType::Text);
-        }
+        if (fs.numSectors <= 0 || fs.numSectors > 32 || fs.trackType != 0)
+            fr.RenderText(renderer, std::format("({} track: no sectors to show)", tt), tp.Col(ThemeColor::TextComment), mx, y, FontType::Text);
         else
         {
             u32 lastMask = 0;
