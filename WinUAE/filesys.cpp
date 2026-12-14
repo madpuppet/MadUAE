@@ -7119,7 +7119,7 @@ extern "C" int maduae_filesys_names(const TCHAR *rootdir, char *dev, int devLen,
 		dev[0] = 0;
 		if (ui->devname_amiga) {
 			int n = 0;
-			for (uae_u8 c; n < devLen - 1 && (c = get_byte(ui->devname_amiga + n)) != 0; n++)
+			for (uae_u8 c; n < devLen - 1 && maduae_peek_byte(ui->devname_amiga + n, &c) && c; n++)
 				dev[n] = c;
 			dev[n] = 0;
 		}

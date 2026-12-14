@@ -131,7 +131,8 @@ void maduae_beam_break(int mode);
 // hand the frame as drawn so far to maduae_host_frame (while stopped mid frame: the lines above the beam are this frame's)
 void maduae_capture_screen(void);
 
-// read Amiga memory without side effects on custom chip registers (debug read). Returns the bytes read; unmapped memory reads as 0.
+// read Amiga memory without side effects: only RAM and ROM are read (straight from the host copy, not through the bank's
+// read functions); custom chip registers, CIAs, other I/O and unmapped memory read as 0. Returns len.
 uint32_t maduae_read_memory(uint32_t addr, uint8_t* out, uint32_t len);
 
 // disassemble one instruction at addr into out (UTF-8). Returns the address of the next instruction.
@@ -207,6 +208,8 @@ int maduae_hd_unit_of(const wchar_t* rootdir);
 void maduae_utf8(char* out, int outLen, const wchar_t* text);
 // core side: the same file or folder (case, / or \ and a trailing separator don't matter)
 int maduae_same_path(const wchar_t* a, const wchar_t* b);
+// core side: one byte of RAM or ROM at addr without side effects (see maduae_read_memory); 0 if addr isn't RAM or ROM
+int maduae_peek_byte(uint32_t addr, uint8_t* out);
 // core side (filesys.cpp, p06): the DOS device and volume names of the unit mounted from rootdir; 0 if none is
 int maduae_filesys_names(const wchar_t* rootdir, char* dev, int devLen, char* vol, int volLen);
 

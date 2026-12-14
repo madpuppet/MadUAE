@@ -695,7 +695,14 @@ bool maduae_debug_hook(void)
 
 void maduae_get_cpu_state(maduae_cpu_state* s)
 {
+    // Work SR out from the flags without storing it in regs.sr. This runs from maduae_host_vsync, which in cycle exact
+    // modes is called from inside a CPU memory access (the chipset's hsync / vsync run in the middle of an instruction).
+    // An exception does MakeSR(), then sets S (and the new interrupt mask), then pushes regs.sr: a MakeSR() in between
+    // pushed an SR with S set, so RTE went back to user code in supervisor mode on the wrong stack (a Guru).
+    uae_u16 sr = regs.sr;
     MakeSR();
+    s->sr = regs.sr;
+    regs.sr = sr;
     for (int i = 0; i < 8; i++)
     {
         s->d[i] = m68k_dreg(regs, i);
@@ -704,7 +711,6 @@ void maduae_get_cpu_state(maduae_cpu_state* s)
     s->pc = m68k_getpc();
     s->usp = regs.s ? regs.usp : m68k_areg(regs, 7);
     s->isp = regs.s && !regs.m ? m68k_areg(regs, 7) : regs.isp;
-    s->sr = regs.sr;
     s->ir = regs.ir;
     s->cpuModel = currprefs.cpu_model;
 }
@@ -730,10 +736,15 @@ void maduae_copper_hook(uaecptr addr, uae_u16 w1, uae_u16 w2, int hpos, int vpos
     if (!s_copperHookArmed)
         return;
     // the core reports either word of the instruction (or the old one for a COPJMP strobe): find its first word
+    auto peekWord = [](uaecptr a) -> int
+        {
+            uae_u8 hi, lo;
+            return maduae_peek_byte(a, &hi) && maduae_peek_byte(a + 1, &lo) ? (hi << 8) | lo : -1;
+        };
     uaecptr start;
-    if (get_word_debug(addr) == w1 && get_word_debug(addr + 2) == w2)
+    if (peekWord(addr) == w1 && peekWord(addr + 2) == w2)
         start = addr;
-    else if (get_word_debug(addr - 2) == w1 && get_word_debug(addr) == w2)
+    else if (peekWord(addr - 2) == w1 && peekWord(addr) == w2)
         start = addr - 2;
     else
         return;
@@ -835,15 +846,40 @@ void maduae_get_beam(int* vp, int* hp, int* frameLines)
     *frameLines = maxvpos;
 }
 
+// get_byte_debug() is no good here: without an MMU it is a plain get_byte(), which goes through the bank's read function.
+// On custom chip registers that is a real chipset read (on OCS / ECS reading a write only register writes the last bus
+// value to it: DMACON, INTENA, BLTSIZE...), on the CIAs it acknowledges interrupts (ICR) and on the UAE boot ROM it takes
+// the filesystem's interrupt request. Only RAM and ROM are read, straight from the bank's host memory.
+int maduae_peek_byte(uint32_t addr, uint8_t* out)
+{
+    addrbank* ab = &get_mem_bank(addr);
+    if (!ab || !(ab->flags & (ABFLAG_RAM | ABFLAG_ROM | ABFLAG_ROMIN)) || (ab->flags & (ABFLAG_IO | ABFLAG_CIA | ABFLAG_NONE)))
+        return 0;
+    if (!ab->check || !ab->xlateaddr || !ab->check(addr, 1))
+        return 0;
+    *out = *ab->xlateaddr(addr);
+    return 1;
+}
+
 uint32_t maduae_read_memory(uint32_t addr, uint8_t* out, uint32_t len)
 {
     for (uint32_t i = 0; i < len; i++)
-        out[i] = (uint8_t)get_byte_debug(addr + i);
+    {
+        if (!maduae_peek_byte(addr + i, &out[i]))
+            out[i] = 0;
+    }
     return len;
 }
 
 uint32_t maduae_disassemble(uint32_t addr, char* out, int outLen)
 {
+    // the disassembler reads the instruction through the banks' read functions: only disassemble RAM and ROM
+    uae_u8 b0, b1;
+    if (!maduae_peek_byte(addr, &b0) || !maduae_peek_byte(addr + 1, &b1))
+    {
+        snprintf(out, outLen, "%08X  (not RAM or ROM)", addr);
+        return addr + 2;
+    }
     TCHAR buf[256];
     uaecptr next = addr + 2;
     buf[0] = 0;

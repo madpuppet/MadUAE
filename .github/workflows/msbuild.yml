@@ -43,7 +43,8 @@ jobs:
       - name: Package release directory
         shell: pwsh
         run: |
-          $zipName = "MadUAE-${{ github.ref_name }}-windows-x64.zip"
+          # a pull request's ref name is "<number>/merge": no slash in a file name
+          $zipName = "MadUAE-${{ github.ref_name }}-windows-x64.zip" -replace '/', '-'
 
           # only what a user needs: no debug build, logs or Kickstart ROMs
           $stage = "package"
