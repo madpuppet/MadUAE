@@ -36,7 +36,13 @@ static const TCHAR *mad_sdl_error(void)
 
 #define UNIX_SOUND_MAX_BUFFER_BYTES (65536 * 2 + 1024)
 #define UNIX_SOUND_MIN_FRAMES 128
-#define UNIX_SOUND_QUEUE_BUFFERS 4
+// Latency budget. Paula output is pushed to SDL in small chunks and the emulation speed is nudged so that about
+// sound_max_buff / 8 frames stay queued (2048 frames, 46 ms at 44.1 kHz, with the default 16384). The queue has to
+// cover one emulated video frame (the core produces a frame's audio in a burst, 882 frames for PAL at 44.1 kHz) plus
+// the device period, or it underruns and crackles.
+#define UNIX_SOUND_TARGET_DIVISOR 8
+#define UNIX_SOUND_CHUNKS_PER_TARGET 4
+#define UNIX_SOUND_DEVICE_FRAMES "512"
 #define UNIX_SOUND_MAX_DEVICES 100
 
 int active_sound_stereo;
@@ -117,19 +123,8 @@ static void enumerate_sdl_sound_devices(void)
 }
 #endif
 
-static void clearbuffer(void)
-{
-    correction_sum = correction_count = 0;
-    correction_frame = timeframes;
-    sound_setadjust(0);
-    memset(paula_sndbuffer, 0, sizeof paula_sndbuffer);
-    paula_sndbufpt = paula_sndbuffer;
-#ifdef UAE_UNIX_WITH_SDL3
-    if (audio_stream) {
-        SDL_ClearAudioStream(audio_stream);
-    }
-#endif
-}
+// Frames to keep queued in the SDL stream: the steady state output latency, on top of the device's own buffer.
+static int sound_target_frames;
 
 static int get_sound_channels(void)
 {
@@ -140,11 +135,44 @@ static int get_sound_channels(void)
     return channels;
 }
 
-static int get_sound_buffer_frames(int channels)
+static void clearbuffer(void)
+{
+    correction_sum = correction_count = 0;
+    correction_frame = timeframes;
+    sound_setadjust(0);
+    memset(paula_sndbuffer, 0, sizeof paula_sndbuffer);
+    paula_sndbufpt = paula_sndbuffer;
+#ifdef UAE_UNIX_WITH_SDL3
+    if (audio_stream) {
+        SDL_ClearAudioStream(audio_stream);
+        // Start at the queue target with silence, so the stream doesn't run dry (and crackle) while the slow speed
+        // correction builds the queue up from empty.
+        int bytes = sound_target_frames * get_sound_channels() * (int)sizeof(uae_s16);
+        while (bytes > 0) {
+            int part = bytes < (int)sizeof paula_sndbuffer ? bytes : (int)sizeof paula_sndbuffer;
+            SDL_PutAudioStreamData(audio_stream, paula_sndbuffer, part);
+            bytes -= part;
+        }
+    }
+#endif
+}
+
+static int get_sound_target_frames(void)
 {
     int frames = currprefs.sound_maxbsiz > 0 ? currprefs.sound_maxbsiz : DEFAULT_SOUND_MAXB;
 
-    frames >>= 2;
+    frames /= UNIX_SOUND_TARGET_DIVISOR;
+    if (frames < UNIX_SOUND_MIN_FRAMES * UNIX_SOUND_CHUNKS_PER_TARGET) {
+        frames = UNIX_SOUND_MIN_FRAMES * UNIX_SOUND_CHUNKS_PER_TARGET;
+    }
+    return frames;
+}
+
+// Frames per push to SDL. Paula audio waits in paula_sndbuffer until a chunk is full, so this adds to the latency too.
+static int get_sound_buffer_frames(int channels)
+{
+    int frames = sound_target_frames / UNIX_SOUND_CHUNKS_PER_TARGET;
+
     frames &= ~63;
     if (frames < UNIX_SOUND_MIN_FRAMES) {
         frames = UNIX_SOUND_MIN_FRAMES;
@@ -246,6 +274,8 @@ static bool open_sound_device(void)
     desired.format = SDL_AUDIO_S16;
     desired.channels = channels;
 
+    // A small device period keeps WASAPI's own buffer short; SDL's default can add another 20-40 ms.
+    SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, UNIX_SOUND_DEVICE_FRAMES);
     audio_stream = SDL_OpenAudioDeviceStream(device_id, &desired, NULL, NULL);
     if (!audio_stream) {
         write_log(_T("SDL3: failed to open audio device '%s': %s\n"),
@@ -261,6 +291,7 @@ static bool open_sound_device(void)
     }
 
     currprefs.sound_freq = changed_prefs.sound_freq = audio_spec.freq;
+    sound_target_frames = get_sound_target_frames();
     paula_sndbufsize = get_sound_buffer_frames(channels) * channels * (int)sizeof(uae_s16);
     if (paula_sndbufsize > UNIX_SOUND_MAX_BUFFER_BYTES) {
         paula_sndbufsize = UNIX_SOUND_MAX_BUFFER_BYTES;
@@ -277,8 +308,11 @@ static bool open_sound_device(void)
     clearbuffer();
     SDL_ResumeAudioStreamDevice(audio_stream);
     gui_data.sndbuf_avail = true;
-    write_log(_T("SDL3: audio initialized: %s, %d Hz, %d channels, %d byte buffer\n"),
-        sound_devices[device_index].config_name, audio_spec.freq, audio_spec.channels, paula_sndbufsize);
+    int device_frames = 0;
+    SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(audio_stream), NULL, &device_frames);
+    write_log(_T("SDL3: audio initialized: %s, %d Hz, %d channels, %d byte chunks, %d frame queue target, %d frame device buffer\n"),
+        sound_devices[device_index].config_name, audio_spec.freq, audio_spec.channels, paula_sndbufsize,
+        sound_target_frames, device_frames);
     return true;
 }
 #endif
@@ -375,9 +409,9 @@ void finish_sound_buffer(void)
         gui_data.sndbuf_status = -1;
         return;
     }
-    int target = paula_sndbufsize * UNIX_SOUND_QUEUE_BUFFERS;
-    float adjustment;
     int channels = get_sound_channels();
+    int target = sound_target_frames * channels * (int)sizeof(uae_s16);
+    float adjustment;
     if (target > 0 && host_sound_correct(&correction_sum, &correction_count,
             &correction_frame, timeframes, (float)(queued - target) / (channels * 2),
             100, &adjustment)) {
