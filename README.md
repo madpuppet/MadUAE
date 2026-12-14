@@ -279,6 +279,10 @@ commit above):
   folder drive handles (`handle_packet()`) and gets `maduae_filesys_names()` (a mounted unit's DOS device and volume
   names). Hardfile reads and writes are recorded in `od-mad/mad_hardfile.cpp`; the records live in
   `od-mad/mad_host.cpp`.
+* `p09_debug_peek.py`: `debug.cpp` `get_byte_debug()` / `get_word_debug()` / `get_long_debug()` / `get_iword_debug()` /
+  `get_ilong_debug()` peek RAM and ROM (`maduae_peek_byte`) instead of reading through the memory banks, so the
+  disassembler (instruction words and the operand values it shows) never touches custom registers, CIAs or the UAE boot
+  ROM. Anything else reads as all ones.
 * `p08_audio_state.py`: for the Sound window. `audio.cpp` gets `maduae_get_audio_state()` (each channel's registers,
   pointer, words left, state and DMA / interrupt bits) and `maduae_set_audio_mask()` (WinUAE's channel mask, for
   muting). Each output sample also goes into a scope ring (next to the `sample_handler` calls), taken before the mask so

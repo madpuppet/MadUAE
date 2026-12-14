@@ -371,6 +371,22 @@ static int debug_out (const TCHAR *format, ...)
 	return 1;
 }
 
+#ifdef MADUAE
+// MadUAE: debug reads never go through the banks' read functions (see tools/patches/p09_debug_peek.py)
+extern "C" int maduae_peek_byte(uint32_t addr, uint8_t *out);
+static uae_u32 maduae_debug_peek(uaecptr addr, int size)
+{
+	uae_u32 v = 0;
+	for (int i = 0; i < size; i++) {
+		uae_u8 b;
+		if (!maduae_peek_byte(addr + i, &b))
+			b = 0xff;
+		v = (v << 8) | b;
+	}
+	return v;
+}
+#endif
+
 uae_u32 get_byte_debug (uaecptr addr)
 {
 	uae_u32 v = 0xff;
@@ -397,7 +413,11 @@ uae_u32 get_byte_debug (uaecptr addr)
 		} ENDTRY
 		regs.s = olds;
 	} else {
+#ifdef MADUAE
+		v = maduae_debug_peek(addr, 1);
+#else
 		v = get_byte (addr);
+#endif
 	}
 	return v;
 }
@@ -421,7 +441,11 @@ uae_u32 get_word_debug (uaecptr addr)
 		} ENDTRY
 		regs.s = olds;
 	} else {
+#ifdef MADUAE
+		v = maduae_debug_peek(addr, 2);
+#else
 		v = get_word (addr);
+#endif
 	}
 	return v;
 }
@@ -445,7 +469,11 @@ uae_u32 get_long_debug (uaecptr addr)
 		} ENDTRY
 		regs.s = olds;
 	} else {
+#ifdef MADUAE
+		v = maduae_debug_peek(addr, 4);
+#else
 		v = get_long (addr);
+#endif
 	}
 	return v;
 }
@@ -454,6 +482,9 @@ uae_u32 get_iword_debug (uaecptr addr)
 	if (debug_mmu_mode) {
 		return get_word_debug (addr);
 	} else {
+#ifdef MADUAE
+		return maduae_debug_peek(addr, 2);
+#endif
 		if (valid_address (addr, 2))
 			return get_word (addr);
 		return 0xffff;
@@ -464,6 +495,9 @@ uae_u32 get_ilong_debug (uaecptr addr)
 	if (debug_mmu_mode) {
 		return get_long_debug (addr);
 	} else {
+#ifdef MADUAE
+		return maduae_debug_peek(addr, 4);
+#endif
 		if (valid_address (addr, 4))
 			return get_long (addr);
 		return 0xffffffff;
