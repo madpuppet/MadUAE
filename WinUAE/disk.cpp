@@ -3014,8 +3014,16 @@ static void drive_write_data (drive *drv)
 	drv->tracktiming[0] = 0;
 }
 
+#ifdef MADUAE
+#include "od-mad/maduae.h"
+#endif
+
 static void drive_eject (drive * drv)
 {
+#ifdef MADUAE
+	// the activity belongs to the disk that was in
+	maduae_drive_forget((int)(drv - floppy));
+#endif
 #ifdef DRIVESOUND
 	if (isfloppysound (drv))
 		driveclick_insert(drv->drvnum, 1);
@@ -3905,6 +3913,8 @@ static void maduae_disk_dma_done(void)
 		if ((selected | disabled) & (1 << dr))
 			continue;
 		drive *drv = &floppy[dr];
+		if (drive_empty(drv))
+			continue;
 		maduae_drive_op op = {};
 		op.write = dskdmaen == DSKDMA_WRITE;
 		op.cyl = drv->cyl;

@@ -1014,6 +1014,14 @@ void maduae_drive_record(int unit, const maduae_drive_op* op)
     }
 }
 
+void maduae_drive_forget(int unit)
+{
+    if (unit < 0 || unit >= MADUAE_DRIVE_UNITS)
+        return;
+    std::lock_guard lock(s_driveMutex);
+    memset(&s_driveActivity[unit], 0, sizeof s_driveActivity[unit]);
+}
+
 void maduae_get_drive_activity(int unit, maduae_drive_activity* out)
 {
     std::lock_guard lock(s_driveMutex);

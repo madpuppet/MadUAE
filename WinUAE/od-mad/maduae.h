@@ -199,6 +199,8 @@ typedef struct maduae_drive_activity
 
 // core side: record an op on a unit (seq, frame and the totals are filled in here)
 void maduae_drive_record(int unit, const maduae_drive_op* op);
+// core side: forget a unit's activity (its disk came out)
+void maduae_drive_forget(int unit);
 // core side: the unit of a mounted drive from its file or folder, -1 if none
 int maduae_hd_unit_of(const wchar_t* rootdir);
 // core side: a core (UTF-16) string as UTF-8, cut to fit

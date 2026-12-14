@@ -6,6 +6,20 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from patch_util import patch
 os.chdir(os.path.join(os.path.dirname(__file__), '..', '..', 'WinUAE'))
 
+# floppy: a disk coming out (eject, swap) takes its activity with it
+patch('disk.cpp',
+      'static void drive_eject (drive * drv)\n{\n',
+      '#ifdef MADUAE\n'
+      '#include "od-mad/maduae.h"\n'
+      '#endif\n'
+      '\n'
+      'static void drive_eject (drive * drv)\n'
+      '{\n'
+      '#ifdef MADUAE\n'
+      '\t// the activity belongs to the disk that was in\n'
+      '\tmaduae_drive_forget((int)(drv - floppy));\n'
+      '#endif\n')
+
 # floppy: the state of a drive, and a record of each disk DMA when it ends (which drive, track, the sectors it went over)
 patch('disk.cpp',
       'static void disk_dmafinished(void)\n{\n',
@@ -37,6 +51,8 @@ patch('disk.cpp',
       '\t\tif ((selected | disabled) & (1 << dr))\n'
       '\t\t\tcontinue;\n'
       '\t\tdrive *drv = &floppy[dr];\n'
+      '\t\tif (drive_empty(drv))\n'
+      '\t\t\tcontinue;\n'
       '\t\tmaduae_drive_op op = {};\n'
       '\t\top.write = dskdmaen == DSKDMA_WRITE;\n'
       '\t\top.cyl = drv->cyl;\n'

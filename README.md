@@ -121,7 +121,8 @@ name.
   covered. A hard drive shows its DOS device name, a hardfile's size and partitions (read from its RDB) or a folder's
   volume name, and boot priority. Every drive shows its read / write totals and its latest operations: floppy DMA by
   track and sectors, hardfile reads / writes by block (and partition), folder drive packets with the file they name.
-  The light by each name is lit while the drive is busy. Delete clears the activity.
+  The light by each name is lit while the drive is busy. Delete clears the activity; ejecting or swapping a floppy
+  clears that drive's.
 * **Windows > Memory View**: the Amiga's memory as the core maps it now, one kind at a time: the Chip / Slow / Fast /
   ROM buttons in its header (or Tab / Shift+Tab) pick which. Each region of that kind gets a title row (name, address
   range, size), then its bytes with an ASCII column, refreshed every frame. A dim button means this configuration has
@@ -273,7 +274,8 @@ commit above):
   `maduae_host_blit_hook()` there while F10 / Shift+F10 wait for one.
 * `p06_drive_status.py`: for the Drives window. `disk.cpp` gets `maduae_get_floppy_state()` (a drive's state, the
   AmigaDOS sector under the head worked out from the MFM position) and records each disk DMA when it ends
-  (`disk_dmafinished()`: the track, and the sectors the words read passed over). `filesys.cpp` records each packet a
+  (`disk_dmafinished()`: the track, and the sectors the words read passed over). `drive_eject()` clears the drive's
+  records. `filesys.cpp` records each packet a
   folder drive handles (`handle_packet()`) and gets `maduae_filesys_names()` (a mounted unit's DOS device and volume
   names). Hardfile reads and writes are recorded in `od-mad/mad_hardfile.cpp`; the records live in
   `od-mad/mad_host.cpp`.
